@@ -1,40 +1,46 @@
-import 'dart:io';
-
-import 'package:dart_openai/dart_openai.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:xogo_ipad_aac/top_bar.dart';
 
 class CustomKeyboardPage extends StatefulWidget {
-  const CustomKeyboardPage({super.key});
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final FlutterTts flutterTts;
+  final Future<void> Function() speakText;
+    final Future<void> Function() speakTextOpenAI;
+  final VoidCallback deleteOneChar;
+  final VoidCallback clearAllChars;
+  final Future<void> Function() pasteFromClipboard;
+  final VoidCallback onHome; // Add onHome callback here
+
+  const CustomKeyboardPage({
+    super.key,
+    required this.controller,
+    required this.focusNode,
+    required this.flutterTts,
+    required this.speakText,
+    required this.speakTextOpenAI,
+    required this.deleteOneChar,
+    required this.clearAllChars,
+    required this.pasteFromClipboard,
+    required this.onHome, // require it in constructor
+  });
 
   @override
   _CustomKeyboardPageState createState() => _CustomKeyboardPageState();
 }
 
 class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
-  final TextEditingController _controller = TextEditingController();
-  final FocusNode _focusNode = FocusNode();
-
   bool _showKeyboard = true;
-  bool _useSystemKeyboard = false; 
+  bool _useSystemKeyboard = false;
 
   final Color _commonKeyColor = Colors.grey.shade600;
   final Color _functionalKeyColor = Colors.grey.shade800;
-
   final TextStyle _commonKeyTextStyle = const TextStyle(fontSize: 30);
   final TextStyle _keyTextStyle = const TextStyle(fontSize: 20);
 
   bool _isCaps = false;
-
-  final List<String> suggestions = [
-    "How's going?",
-    "How do you like it?",
-    "You're welcome!",
-    "Yes!",
-    "No"
-  ];
 
   final List<List<String>> keyboardLayout = [
     ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
@@ -43,79 +49,37 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
     ['Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/'],
   ];
 
-  final FlutterTts flutterTts = FlutterTts();
-
   @override
   void initState() {
     super.initState();
 
-    // Ensure focus so we can type immediately
+    // Focus to the textfield so we can start typing
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      FocusScope.of(context).requestFocus(_focusNode);
+      FocusScope.of(context).requestFocus(widget.focusNode);
     });
 
-    // Handle focus changes (e.g., when switching from system KB)
-    _focusNode.addListener(() {
-      if (!_focusNode.hasFocus && _useSystemKeyboard) {
-        setState(() {
-          _useSystemKeyboard = false;
-          _showKeyboard = true; 
+    widget.focusNode.addListener(() {
+      if (!widget.focusNode.hasFocus && _useSystemKeyboard) {
+        Future.delayed(const Duration(milliseconds: 350), () {
+          if (mounted) {
+            setState(() {
+              _useSystemKeyboard = false;
+              _showKeyboard = true;
+            });
+          }
         });
       }
     });
-
-    _initializeTts();
-  }
-
-  Future<void> _initializeTts() async {
-    // Ensure language, await completion and any handlers you need
-    await flutterTts.setLanguage("en-US");
-    await flutterTts.setSpeechRate(0.5);
-    await flutterTts.setVolume(1.0);
-    await flutterTts.setPitch(1.0);
-
-    // Make speak await completion
-    await flutterTts.awaitSpeakCompletion(true);
-
-    // Optionally set handlers
-    flutterTts.setStartHandler(() {
-      // handle when TTS starts speaking
-    });
-
-    flutterTts.setCompletionHandler(() {
-      // handle when TTS is done speaking
-    });
-
-    flutterTts.setErrorHandler((msg) {
-      // handle TTS errors
-      print("TTS Error: $msg");
-    });
-  }
-
-  Future<void> _speakText() async {
-    final currentText = _controller.text;
-    print("Speaking: $currentText");
-
-    if (currentText.isNotEmpty) {
-      var result = await flutterTts.speak(currentText);
-      // result == 1 when speaking starts successfully
-      if (result == 1) {
-        print("TTS started successfully.");
-      } else {
-        print("TTS failed to start.");
-      }
-    } else {
-      print("No text to speak.");
-    }
   }
 
   void _onKeyTap(String keyValue) {
     final insertedValue = _isCaps ? keyValue.toUpperCase() : keyValue.toLowerCase();
-    final text = _controller.text;
-    final selection = _controller.selection;
+    final text = widget.controller.text;
+    final selection = widget.controller.selection;
     final newText = text.replaceRange(selection.start, selection.end, insertedValue);
-    _controller.text = newText;
-    _controller.selection = TextSelection.collapsed(offset: selection.start + insertedValue.length);
+    widget.controller.text = newText;
+    widget.controller.selection =
+        TextSelection.collapsed(offset: selection.start + insertedValue.length);
   }
 
   void _toggleCaps() {
@@ -129,30 +93,7 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
       _useSystemKeyboard = true;
       _showKeyboard = false;
     });
-    FocusScope.of(context).requestFocus(_focusNode);
-  }
-
-  void _deleteOneCharacter() {
-    final text = _controller.text;
-    if (text.isNotEmpty) {
-      _controller.text = text.substring(0, text.length - 1);
-      _controller.selection = TextSelection.collapsed(offset: _controller.text.length);
-    }
-  }
-
-  void _clearAllCharacters() {
-    _controller.clear();
-  }
-
-  Future<void> _pasteFromClipboard() async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
-    if (data?.text != null && data!.text!.isNotEmpty) {
-      final text = _controller.text;
-      final selection = _controller.selection;
-      final newText = text.replaceRange(selection.start, selection.end, data.text!);
-      _controller.text = newText;
-      _controller.selection = TextSelection.collapsed(offset: selection.start + data.text!.length);
-    }
+    FocusScope.of(context).requestFocus(widget.focusNode);
   }
 
   @override
@@ -162,83 +103,31 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
       body: SafeArea(
         child: Column(
           children: [
-            // Top Row: Home, Paste, TextField, Speak, Delete one, Delete all
+            // Shared Top Bar
             Padding(
               padding: const EdgeInsets.all(8.0),
-              child: Row(
-                children: [
-                  const Icon(Icons.home, color: Colors.white),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    icon: const Icon(Icons.paste, color: Colors.white),
-                    onPressed: _pasteFromClipboard,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextField(
-                      focusNode: _focusNode,
-                      controller: _controller,
-                      keyboardType: _useSystemKeyboard ? TextInputType.text : TextInputType.none,
-                      readOnly: !_useSystemKeyboard,
-                      style: const TextStyle(color: Colors.white),
-                      cursorColor: Colors.white,
-                      decoration: InputDecoration(
-                        hintText: "How are you doing ?",
-                        hintStyle: const TextStyle(color: Colors.white54),
-                        filled: true,
-                        fillColor: Colors.black45,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    icon: const Icon(Icons.volume_up, color: Colors.white),
-                    onPressed: _speakText,
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.backspace, color: Colors.white),
-                    onPressed: _deleteOneCharacter,
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.delete_sweep, color: Colors.white),
-                    onPressed: _clearAllCharacters,
-                  ),
-                ],
+              child: TopBar(
+                controller: widget.controller,
+                focusNode: widget.focusNode,
+                onSpeak: widget.speakText,
+                onSpeakOpenAI: widget.speakTextOpenAI,
+                onDeleteOneChar: widget.deleteOneChar,
+                onClearAll: widget.clearAllChars,
+                onPaste: widget.pasteFromClipboard,
+                onHome: widget.onHome, // Provide the onHome callback here
+                useSystemKeyboard: _useSystemKeyboard,
               ),
             ),
 
-            // Suggestion Row
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: suggestions.map((sugg) {
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8.0),
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          backgroundColor: Colors.black26,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                        ),
-                        onPressed: () {
-                          _controller.text = sugg;
-                          _controller.selection = TextSelection.collapsed(offset: _controller.text.length);
-                        },
-                        child: Text(sugg),
-                      ),
-                    );
-                  }).toList(),
+            // A back button to return to HomePage (optional since we have a Home button now)
+            Row(
+              children: [
+                IconButton(
+                  icon: Icon(Icons.arrow_back, color: Colors.white),
+                  onPressed: () => Navigator.pop(context),
                 ),
-              ),
+                Text("Custom Keyboard", style: TextStyle(color: Colors.white, fontSize: 20)),
+              ],
             ),
 
             Expanded(child: Container()),
@@ -263,12 +152,15 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
                                     style: ElevatedButton.styleFrom(
                                       foregroundColor: Colors.white,
                                       backgroundColor: _commonKeyColor,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                      shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(8)),
                                       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
                                     ),
                                     onPressed: () => _onKeyTap(keyValue),
                                     child: Text(
-                                      _isCaps ? keyValue.toUpperCase() : keyValue.toLowerCase(),
+                                      _isCaps
+                                          ? keyValue.toUpperCase()
+                                          : keyValue.toLowerCase(),
                                       style: _commonKeyTextStyle,
                                     ),
                                   ),
@@ -290,7 +182,8 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
                                   style: ElevatedButton.styleFrom(
                                     foregroundColor: Colors.white,
                                     backgroundColor: _functionalKeyColor,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(4)),
                                     padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
                                   ),
                                   onPressed: _toggleCaps,
@@ -312,7 +205,8 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
                                   style: ElevatedButton.styleFrom(
                                     foregroundColor: Colors.white,
                                     backgroundColor: _commonKeyColor,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(4)),
                                     padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
                                   ),
                                   onPressed: () => _onKeyTap(' '),
@@ -327,7 +221,8 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
                                   style: ElevatedButton.styleFrom(
                                     foregroundColor: Colors.white,
                                     backgroundColor: _functionalKeyColor,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(4)),
                                     padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
                                   ),
                                   onPressed: () {
@@ -344,7 +239,8 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
                                   style: ElevatedButton.styleFrom(
                                     foregroundColor: Colors.white,
                                     backgroundColor: _functionalKeyColor,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(4)),
                                     padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
                                   ),
                                   onPressed: _switchToSystemKeyboard,
