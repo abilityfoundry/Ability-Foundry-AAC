@@ -7,6 +7,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:xogo_ipad_aac/keyboard_page/custom_keyboard_page.dart';
+import 'package:xogo_ipad_aac/login_window.dart';
 import 'top_bar.dart';
 
 class HomePage extends StatefulWidget {
@@ -70,71 +71,69 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-Future<void> _speakTextOpenAI() async {
-  final currentText = _controller.text;
-  final tempDir = await getTemporaryDirectory();
-  final speechOutputDir = Directory('${tempDir.path}/speechOutput');
+  Future<void> _speakTextOpenAI() async {
+    final currentText = _controller.text;
+    final tempDir = await getTemporaryDirectory();
+    final speechOutputDir = Directory('${tempDir.path}/speechOutput');
 
-  if (!await speechOutputDir.exists()) {
-    await speechOutputDir.create(recursive: true);
-  }
-
-  File speechFile = await OpenAI.instance.audio.createSpeech(
-    model: "tts-1",
-    input: currentText,
-    voice: "nova",
-    responseFormat: OpenAIAudioSpeechResponseFormat.mp3,
-    outputDirectory: speechOutputDir,
-    outputFileName: "anas",
-  );
-  
-  // Rename .mpeg to .mp3 if necessary
-  if (speechFile.path.endsWith('.mpeg')) {
-    final newPath = speechFile.path.replaceAll('.mpeg', '.mp3');
-    speechFile = await speechFile.rename(newPath);
-  }
-
-  // Check file existence and size
-  final exists = await speechFile.exists();
-  final size = exists ? await speechFile.length() : 0;
-  print("File exists: $exists, size: $size bytes, path: ${speechFile.path}");
-
-  if (!exists || size == 0) {
-    print("Audio file not created properly.");
-    return;
-  }
-
-  final player = AudioPlayer();
-
-  // Listen for playback completion
-  player.playerStateStream.listen((playerState) async {
-    if (playerState.processingState == ProcessingState.completed) {
-      await player.stop();
-      await player.dispose();
-
-      if (await speechFile.exists()) {
-        await speechFile.delete();
-        print("File deleted after playback.");
-      }
+    if (!await speechOutputDir.exists()) {
+      await speechOutputDir.create(recursive: true);
     }
-  });
 
-  bool fileSetSuccessfully = false;
-  try {
-    // Attempt with setFilePath first
-    await player.setFilePath(speechFile.path);
-    fileSetSuccessfully = true;
-  } catch (e) {
-    print("setFilePath failed: $e");
+    File speechFile = await OpenAI.instance.audio.createSpeech(
+      model: "tts-1",
+      input: currentText,
+      voice: "nova",
+      responseFormat: OpenAIAudioSpeechResponseFormat.mp3,
+      outputDirectory: speechOutputDir,
+      outputFileName: "anas",
+    );
+
+    // Rename .mpeg to .mp3 if necessary
+    if (speechFile.path.endsWith('.mpeg')) {
+      final newPath = speechFile.path.replaceAll('.mpeg', '.mp3');
+      speechFile = await speechFile.rename(newPath);
+    }
+
+    // Check file existence and size
+    final exists = await speechFile.exists();
+    final size = exists ? await speechFile.length() : 0;
+    print("File exists: $exists, size: $size bytes, path: ${speechFile.path}");
+
+    if (!exists || size == 0) {
+      print("Audio file not created properly.");
+      return;
+    }
+
+    final player = AudioPlayer();
+
+    // Listen for playback completion
+    player.playerStateStream.listen((playerState) async {
+      if (playerState.processingState == ProcessingState.completed) {
+        await player.stop();
+        await player.dispose();
+
+        if (await speechFile.exists()) {
+          await speechFile.delete();
+          print("File deleted after playback.");
+        }
+      }
+    });
+
+    bool fileSetSuccessfully = false;
+    try {
+      // Attempt with setFilePath first
+      await player.setFilePath(speechFile.path);
+      fileSetSuccessfully = true;
+    } catch (e) {
+      print("setFilePath failed: $e");
+    }
+
+    // Only call play if we successfully set the file or URL
+    if (fileSetSuccessfully) {
+      await player.play();
+    }
   }
-  
-  // Only call play if we successfully set the file or URL
-  if (fileSetSuccessfully) {
-    await player.play();
-  }
-}
-
-
 
   void _deleteOneCharacter() {
     final text = _controller.text;
@@ -264,9 +263,34 @@ Future<void> _speakTextOpenAI() async {
                         _navButton("Medication"),
                         _navButton("Play"),
                         _navButton("Personal Care"),
-                        _navButton("Environment"),
                         _navButton("Settings"),
                         _navButton("Account"),
+                        const Spacer(),
+                        Padding(
+                          padding: const EdgeInsets.all(3.0),
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              backgroundColor: Colors.green,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 20),
+                            ),
+                            onPressed: () {
+                              showDialog(
+                                context: context,
+                                builder: (context) => AlertDialog(
+                                  backgroundColor:
+                                      Colors.black87, // match your style
+                                  content: LoginWindow(),
+                                ),
+                              );
+                            },
+                            child: const Text("account",
+                                style: TextStyle(fontSize: 20)),
+                          ),
+                        ),
                         const Spacer(),
                         Padding(
                           padding: const EdgeInsets.all(8.0),
