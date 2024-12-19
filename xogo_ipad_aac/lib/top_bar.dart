@@ -1,18 +1,24 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:xogo_ipad_aac/firestore_service.dart'; // Ensure correct import path
 
 class TopBar extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
   final VoidCallback onSpeak;
-    final VoidCallback onSpeakOpenAI;
+  final VoidCallback onSpeakOpenAI;
   final VoidCallback onDeleteOneChar;
   final VoidCallback onClearAll;
   final Future<void> Function() onPaste;
   final bool useSystemKeyboard;
   final double iconSize;
   final VoidCallback onHome; // New callback for home button
+ // final String clientId; // Client ID to associate tasks with
 
-  const TopBar({
+  // Create an instance of FirestoreService
+  final firestoreService = FirestoreService();
+
+  TopBar({
     super.key,
     required this.controller,
     required this.focusNode,
@@ -23,8 +29,31 @@ class TopBar extends StatelessWidget {
     required this.onPaste,
     this.useSystemKeyboard = false,
     this.iconSize = 40,
-    required this.onHome, // required onHome
+    required this.onHome,
+    //required this.clientId,
   });
+
+  Future<void> _sendTask() async {
+    if (controller.text.isNotEmpty) {
+      // Check if the user is logged in
+      if (FirebaseAuth.instance.currentUser != null) {
+        try {
+          await firestoreService.addTaskForClient(
+            FirebaseAuth.instance.currentUser!.uid,
+            '', // category empty
+            controller.text, // task is what's in the text field
+            '', // notes empty
+          );
+          // Clear the text field after adding the task
+          controller.clear();
+        } catch (e) {
+          print('Error adding task: $e');
+        }
+      } else {
+        print('User not logged in, cannot add task.');
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +96,7 @@ class TopBar extends StatelessWidget {
           icon: Icon(Icons.volume_up, color: Colors.white, size: iconSize),
           onPressed: onSpeak,
         ),
-                IconButton(
+        IconButton(
           icon: Icon(Icons.volume_up, color: Colors.white, size: iconSize),
           onPressed: onSpeakOpenAI,
         ),
@@ -78,6 +107,11 @@ class TopBar extends StatelessWidget {
         IconButton(
           icon: Icon(Icons.delete_sweep, color: Colors.white, size: iconSize),
           onPressed: onClearAll,
+        ),
+        // The new send button
+        IconButton(
+          icon: Icon(Icons.send, color: Colors.white, size: iconSize),
+          onPressed: _sendTask,
         ),
       ],
     );
