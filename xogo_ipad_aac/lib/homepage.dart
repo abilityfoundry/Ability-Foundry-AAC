@@ -1,11 +1,11 @@
 import 'dart:io';
-
 import 'package:dart_openai/dart_openai.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:xogo_ipad_aac/aac/open_board_aac_viewer.dart';
 import 'package:xogo_ipad_aac/keyboard_page/custom_keyboard_page.dart';
 import 'package:xogo_ipad_aac/login_window.dart';
 import 'top_bar.dart';
@@ -29,6 +29,22 @@ class _HomePageState extends State<HomePage> {
     "Yes!",
     "No"
   ];
+
+  // This holds our currently selected .obf file path.
+  // Start with the main menu or any default.
+  String _selectedBoardPath = 'assets/boards/food_drinks.obf';
+
+  // A map of navigation labels to their .obf paths (adjust file names as needed)
+  final Map<String, String> _boardPaths = {
+    'Food & Drink': 'assets/boards/food_drinks.obf',
+    'Medication': 'assets/boards/medication.obf',
+    'Play': 'assets/boards/play.obf',
+    'Personal Care': 'assets/boards/personal_care.obf',
+    'Import': 'assets/boards/import.obf',
+  };
+
+  // Track which nav is "selected" for highlighting
+  String? _selectedNavLabel;
 
   @override
   void initState() {
@@ -129,7 +145,7 @@ class _HomePageState extends State<HomePage> {
       print("setFilePath failed: $e");
     }
 
-    // Only call play if we successfully set the file or URL
+    // Only call play if we successfully set the file path
     if (fileSetSuccessfully) {
       await player.play();
     }
@@ -189,7 +205,19 @@ class _HomePageState extends State<HomePage> {
   // The home button on top bar should always go home.
   // Since we are already on the home page, tapping home here can do nothing or reset state if needed.
   void _goHome() {
-    // Already on home. Do nothing or add logic if needed.
+    // Already on home. Optionally reset state if you want.
+    // For example: setState(() => _selectedBoardPath = 'assets/boards/main_menu.obf');
+  }
+
+  // Called when user taps a nav button. We'll set the selected .obf path.
+  void _onNavTap(String label) {
+    final path = _boardPaths[label];
+    print("Tapping on $label => board path: $path");
+
+    setState(() {
+      _selectedNavLabel = label;
+      _selectedBoardPath = path ?? 'assets/boards/main_menu.obf';
+    });
   }
 
   @override
@@ -238,7 +266,7 @@ class _HomePageState extends State<HomePage> {
                         },
                         child: Text(
                           sugg,
-                          style: TextStyle(fontSize: 23),
+                          style: const TextStyle(fontSize: 23),
                         ),
                       ),
                     );
@@ -259,13 +287,14 @@ class _HomePageState extends State<HomePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _navButton("Food & Drink", selected: true),
+                        // Example nav buttons:
+                        _navButton("Food & Drink"),
                         _navButton("Medication"),
                         _navButton("Play"),
                         _navButton("Personal Care"),
-                        _navButton("Settings"),
-                        _navButton("Account"),
+                        _navButton("Import"),
                         const Spacer(),
+                        // Example: "account" dialog button
                         Padding(
                           padding: const EdgeInsets.all(3.0),
                           child: ElevatedButton(
@@ -281,8 +310,7 @@ class _HomePageState extends State<HomePage> {
                               showDialog(
                                 context: context,
                                 builder: (context) => AlertDialog(
-                                  backgroundColor:
-                                      Colors.black87, // match your style
+                                  backgroundColor: Colors.black87,
                                   content: LoginWindow(),
                                 ),
                               );
@@ -292,6 +320,7 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                         const Spacer(),
+                        // Keyboard button
                         Padding(
                           padding: const EdgeInsets.all(8.0),
                           child: ElevatedButton(
@@ -314,24 +343,11 @@ class _HomePageState extends State<HomePage> {
 
                   // Main Content Area
                   Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.all(8.0),
-                      child: GridView.count(
-                        crossAxisCount: 3,
-                        mainAxisSpacing: 10,
-                        crossAxisSpacing: 10,
-                        childAspectRatio: 1.5,
-                        children: [
-                          _categoryButton("Meals", Icons.restaurant),
-                          _categoryButton("Snack", Icons.cookie),
-                          _categoryButton("Drinks", Icons.local_drink),
-                          _categoryButton("Fruit", Icons.emoji_food_beverage),
-                          _categoryButton("Vegetables", Icons.spa),
-                          _categoryButton("Sweets", Icons.cake),
-                          _categoryButton("Protein", Icons.egg),
-                          _categoryButton("Dairy", Icons.local_cafe),
-                        ],
-                      ),
+                    child: OpenBoardAACViewer(
+                      key: ValueKey(
+                          _selectedBoardPath), // Ensures a rebuild when path changes
+                      obfPath: _selectedBoardPath,
+                      folderPath: 'assets/boards',
                     ),
                   ),
                 ],
@@ -343,50 +359,31 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _navButton(String label, {bool selected = false}) {
+  // Reusable nav button widget
+  Widget _navButton(String label) {
+    bool isSelected = (_selectedNavLabel == label);
+
     return Container(
       margin: const EdgeInsets.only(top: 8),
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
           foregroundColor: Colors.white,
-          backgroundColor: selected ? Colors.deepPurple : Colors.black26,
+          backgroundColor: isSelected ? Colors.deepPurple : Colors.black26,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(0),
           ),
           padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 10),
         ),
-        onPressed: () {},
+        onPressed: () => _onNavTap(label), // update selected board
         child: Row(
           children: [
-            Icon(Icons.circle, size: 20, color: Colors.white), // Dummy icon
+            const Icon(Icons.circle, size: 20, color: Colors.white),
             const SizedBox(width: 8),
             Expanded(
               child: Text(label, style: const TextStyle(fontSize: 18)),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _categoryButton(String label, IconData icon) {
-    return ElevatedButton(
-      style: ElevatedButton.styleFrom(
-        foregroundColor: Colors.white,
-        backgroundColor: Colors.deepPurple,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
-        padding: const EdgeInsets.all(16),
-      ),
-      onPressed: () {},
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 40),
-          const SizedBox(height: 8),
-          Text(label, style: TextStyle(fontSize: 20)),
-        ],
       ),
     );
   }

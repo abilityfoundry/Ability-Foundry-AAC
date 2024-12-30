@@ -1,0 +1,63 @@
+{
+  "format": "open-board-0.1",
+  "id": "medication_board",
+  "locale": "en",
+  "name": "Medication",
+  "buttons": [
+    {
+      "id": "pills",
+      "label": "Pills",
+      "image_id": "pills"
+    },
+    {
+      "id": "shot",
+      "label": "Shot",
+      "image_id": "pills"
+    },
+    {
+      "id": "vitamin",
+      "label": "Vitamin",
+      "image_id": "pills"
+    },
+    {
+      "id": "pain",
+      "label": "Pain Relief",
+      "image_id": "pills"
+    },
+    {
+      "id": "antibiotic",
+      "label": "Antibiotic",
+      "image_id": "pills"
+    },
+    {
+      "id": "cancel",
+      "label": "Cancel",
+      "image_id": "pills"
+    }
+  ],
+  "grid": {
+    "rows": 2,
+    "columns": 3,
+    "order": [
+      ["pills", "shot", "vitamin"],
+      ["pain", "antibiotic", "cancel"]
+    ]
+  },
+  "images": [
+    {
+      "id": "pot-food",
+      "content_type": "image/png",
+      "path": "images/pot-food.png"
+    },
+    {
+      "id": "pills",
+      "content_type": "image/svg",
+      "path": "images/pills.svg"
+    },
+    {
+      "id": "gamepad-modern",
+      "content_type": "image/svg",
+      "path": "images/gamepad-modern.svg"
+    }
+  ]
+}

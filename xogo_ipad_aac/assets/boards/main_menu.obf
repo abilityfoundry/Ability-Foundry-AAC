@@ -1,0 +1,64 @@
+{
+  "format": "open-board-0.1",
+  "id": "main_menu",
+  "locale": "en",
+  "name": "Main Menu",
+  "buttons": [
+    {
+      "id": "button_food_drinks",
+      "label": "Food & Drinks",
+      "load_board": {
+        "id": "food_drinks_board",
+        "name": "Food & Drinks",
+        "path": "food_drinks.obf"
+      },
+      "image_id": "pot-food"
+    },
+    {
+      "id": "button_games",
+      "label": "Games",
+      "load_board": {
+        "id": "games_board",
+        "name": "Games",
+        "path": "games.obf"
+      },
+      "image_id": "gamepad-modern"
+    },
+    {
+      "id": "button_music",
+      "label": "Music",
+      "load_board": {
+        "id": "music_board",
+        "name": "Music",
+        "path": "music.obf"
+      },
+      "image_id": "music"
+    }
+  ],
+  "grid": {
+    "rows": 1,
+    "columns": 3,
+    "order": [
+      ["button_food_drinks", "button_games", "button_music"]
+    ]
+  },
+  "images": [
+    {
+      "id": "pot-food",
+      "content_type": "image/png",
+      "path": "images/pot-food.png"
+    },
+    {
+      "id": "music",
+      "content_type": "image/svg",
+      "path": "images/music.svg"
+    },
+    {
+      "id": "gamepad-modern",
+      "content_type": "image/svg",
+      "path": "images/gamepad-modern.svg"
+    }
+
+  ]
+
+}

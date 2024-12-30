@@ -16,7 +16,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.1
+version: 1.0.2
 
 environment:
   sdk: ^3.5.3
@@ -51,8 +51,10 @@ dependencies:
   image_picker: ^1.1.2
   firebase_storage: ^12.3.4
   font_awesome_flutter: ^10.7.0
+  flutter_svg: ^2.0.16
 
 dev_dependencies:
+  flutter_launcher_icons: "^0.13.1" 
   flutter_test:
     sdk: flutter
 
@@ -66,6 +68,25 @@ dev_dependencies:
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/images/xogo-x.png"
+  min_sdk_android: 21 # android min sdk min:16, default 21
+  web:
+    generate: true
+    image_path: "assets/images/xogo-x.png"
+    background_color: "#hexcode"
+    theme_color: "#hexcode"
+  windows:
+    generate: true
+    image_path: "assets/images/xogo-x.png"
+    icon_size: 48 # min:48, max:256, default: 48
+  macos:
+    generate: true
+    image_path: "assets/images/xogo-x.png"
+  remove_alpha_ios: true
 
 # The following section is specific to Flutter packages.
 flutter:
@@ -81,6 +102,8 @@ flutter:
 
   assets:
     - assets/images/Xogo-Logo-New-Colors.png
+    - assets/boards/
+    - assets/boards/images/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
