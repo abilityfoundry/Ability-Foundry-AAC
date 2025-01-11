@@ -6,16 +6,16 @@ import 'package:xogo_ipad_aac/aac/open_board_models.dart';
 // The color parser function from above
 Color parseCssColor(String? css) {
   if (css == null || css.isEmpty) {
-    return Colors.blueGrey; // fallback
+    return const Color(0xFF574CD5); // fallback
   }
   final pattern = RegExp(r'(rgb|rgba)\((.*?)\)');
   final match = pattern.firstMatch(css.replaceAll(' ', ''));
   if (match == null) {
-    return Colors.blueGrey;
+    return const Color(0xFF574CD5);
   }
   final type = match.group(1); // "rgb" or "rgba"
   final params = match.group(2); // e.g. "255,255,170" or "200,255,255,0.2"
-  if (params == null) return Colors.blueGrey;
+  if (params == null) return const Color(0xFF574CD5);
 
   final parts = params.split(',');
   if (type == 'rgb' && parts.length == 3) {
@@ -32,7 +32,7 @@ Color parseCssColor(String? css) {
     return Color.fromARGB(a, r, g, b);
   }
 
-  return Colors.blueGrey; // fallback
+  return const Color(0xFF574CD5); // fallback
 }
 
 class OpenBoardAACViewer extends StatefulWidget {
@@ -157,7 +157,7 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
                   onPressed: _goParent,
                   style: ElevatedButton.styleFrom(
                     foregroundColor: Colors.white,
-                    backgroundColor: Colors.blueGrey,
+                    backgroundColor: const Color(0xFF574CD5),
                   ),
                   child: const Text("Parent"),
                 ),
@@ -169,7 +169,7 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
                   onPressed: _goRoot,
                   style: ElevatedButton.styleFrom(
                     foregroundColor: Colors.white,
-                    backgroundColor: Colors.blueGrey,
+                    backgroundColor: const Color(0xFF574CD5),
                   ),
                   child: const Text("Root"),
                 ),

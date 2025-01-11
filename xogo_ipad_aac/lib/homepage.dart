@@ -288,6 +288,8 @@ class _HomePageState extends State<HomePage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Example nav buttons:
+                        //! adding more elements will cause an overflow.
+                        //!  use scrollable view instead.
                         _navButton("Food & Drink"),
                         _navButton("Medication"),
                         _navButton("Play"),
@@ -303,7 +305,7 @@ class _HomePageState extends State<HomePage> {
                             child: ElevatedButton(
                               style: ElevatedButton.styleFrom(
                                 foregroundColor: Colors.white,
-                                backgroundColor: Colors.green,
+                                backgroundColor: const Color(0xFF574CD5),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                 ),
@@ -320,10 +322,13 @@ class _HomePageState extends State<HomePage> {
                                 );
                               },
                               child: const Text(
-                                "Settings",
+                                "Account",
                                 textAlign:
                                     TextAlign.center, // ensure text is centered
-                                style: TextStyle(fontSize: 20),
+                                style: TextStyle(
+                                  fontSize: 25,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ),
@@ -348,7 +353,8 @@ class _HomePageState extends State<HomePage> {
                               child: const Text(
                                 "Keyboard",
                                 textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 20),
+                                style: TextStyle(fontSize: 25,
+                                fontWeight: FontWeight.bold,),
                               ),
                             ),
                           ),
