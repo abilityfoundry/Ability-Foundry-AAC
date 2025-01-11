@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:xogo_ipad_aac/firestore_service.dart'; // Ensure correct import path
+import 'package:xogo_ipad_aac/firestore_service.dart';
+import 'package:xogo_ipad_aac/voice_input_button.dart'; // Ensure correct import path
 
 class TopBar extends StatelessWidget {
   final TextEditingController controller;
@@ -99,6 +100,13 @@ class TopBar extends StatelessWidget {
         IconButton(
           icon: Icon(Icons.volume_up, color: Colors.white, size: iconSize),
           onPressed: onSpeakOpenAI,
+        ),
+        VoiceInputButton(
+          onTranscribed: (text) {
+            // Append the recognized text or set it
+            controller.text = text; 
+            // Or _controller.text += " " + text;
+          },
         ),
         IconButton(
           icon: Icon(Icons.backspace, color: Colors.white, size: iconSize),

@@ -23,8 +23,7 @@ Color parseCssColor(String? css) {
     final g = int.tryParse(parts[1]) ?? 128;
     final b = int.tryParse(parts[2]) ?? 128;
     return Color.fromARGB(255, r, g, b);
-  }
-  else if (type == 'rgba' && parts.length == 4) {
+  } else if (type == 'rgba' && parts.length == 4) {
     final r = int.tryParse(parts[0]) ?? 128;
     final g = int.tryParse(parts[1]) ?? 128;
     final b = int.tryParse(parts[2]) ?? 128;
@@ -37,15 +36,18 @@ Color parseCssColor(String? css) {
 }
 
 class OpenBoardAACViewer extends StatefulWidget {
-  final String obfPath;   // e.g. "assets/boards/main_menu.obf"
-  final String folderPath; 
-  // The base folder path, e.g. "assets/boards" 
-  // so that "images/pot-food.png" becomes "assets/boards/images/pot-food.png"
+  final String obfPath; // e.g. "assets/boards/main_menu.obf"
+  final String folderPath; // e.g. "assets/boards"
+
+  /// Callback for when a button with NO load_board is tapped.
+  /// We want to add that label to the top text bar.
+  final void Function(String label) onButtonNoLoadBoard;
 
   const OpenBoardAACViewer({
     super.key,
     required this.obfPath,
     required this.folderPath,
+    required this.onButtonNoLoadBoard,
   });
 
   @override
@@ -57,19 +59,28 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
   bool _isLoading = true;
   String? _error;
 
+  /// This will store the history of board paths.
+  /// The first entry is widget.obfPath (the root).
+  late List<String> _boardStack;
+
   @override
   void initState() {
     super.initState();
-    _loadBoard();
+    _boardStack = [widget.obfPath];
+    _loadBoard(widget.obfPath);
   }
 
-  Future<void> _loadBoard() async {
-    try {
-      // Load .obf from assets
-      final jsonStr = await DefaultAssetBundle.of(context).loadString(widget.obfPath);
+  /// Load a board from a .obf file at the given path.
+  Future<void> _loadBoard(String path) async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
 
-      final Map<String, dynamic> data = json.decode(jsonStr);
-      print(data);
+    try {
+      final jsonStr = await DefaultAssetBundle.of(context).loadString(path);
+      final data = json.decode(jsonStr) as Map<String, dynamic>;
+      print("Loaded data from $path => $data");
 
       final board = OpenBoard.fromJson(data);
       setState(() {
@@ -79,9 +90,38 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
     } catch (e) {
       setState(() {
         _error = 'Error loading board: $e';
-        print(e);
         _isLoading = false;
       });
+    }
+  }
+
+  /// Called when a button has a "load_board" path.
+  /// We'll push the new path onto `_boardStack` and reload.
+  void _openSubBoard(String subPath) {
+    final newBoardPath = '${widget.folderPath}/$subPath';
+    // Add to history
+    _boardStack.add(newBoardPath);
+    _loadBoard(newBoardPath);
+  }
+
+  /// Return to the previously loaded board (one level up).
+  void _goParent() {
+    if (_boardStack.length > 1) {
+      // Remove the current
+      _boardStack.removeLast();
+      // The new last is the parent
+      final parentPath = _boardStack.last;
+      _loadBoard(parentPath);
+    }
+  }
+
+  /// Return to the root board (the first in the stack).
+  void _goRoot() {
+    if (_boardStack.isNotEmpty) {
+      final rootPath = _boardStack.first;
+      // Clear everything except the root.
+      _boardStack = [rootPath];
+      _loadBoard(rootPath);
     }
   }
 
@@ -105,12 +145,49 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
     final board = _board!;
     return Column(
       children: [
-        Text(
-          board.name,
-          style: const TextStyle(fontSize: 24, color: Colors.white),
-        ),
-        const SizedBox(height: 16),
+        /// Top row: "Parent" & "Root" buttons, plus board name
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          color: Colors.black26,
+          child: Row(
+            children: [
+              /// Parent
+              if (_boardStack.length > 1)
+                ElevatedButton(
+                  onPressed: _goParent,
+                  style: ElevatedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.blueGrey,
+                  ),
+                  child: const Text("Parent"),
+                ),
+              const SizedBox(width: 8),
 
+              /// Root
+              if (_boardStack.length > 1)
+                ElevatedButton(
+                  onPressed: _goRoot,
+                  style: ElevatedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.blueGrey,
+                  ),
+                  child: const Text("Root"),
+                ),
+
+              const SizedBox(width: 16),
+
+              /// Board Name
+              Text(
+                board.name,
+                style: const TextStyle(fontSize: 24, color: Colors.white),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 8),
+
+        /// The board content
         Expanded(
           child: GridView.builder(
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -124,23 +201,22 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
               final btnId = board.grid.order[row][col];
 
               if (btnId == null) {
-                // Empty spot in grid
+                // Empty cell
                 return Container(
                   margin: const EdgeInsets.all(2),
                   color: Colors.grey.shade800,
                 );
               }
 
-              // Find the matching button
+              // Look up the button
               final btn = board.buttons.firstWhere(
                 (b) => b.id == btnId,
                 orElse: () => OpenBoardButton(id: '???', label: '???'),
               );
 
-              // Parse the background color if present
               final bgColor = parseCssColor(btn.backgroundColorString);
 
-              // Find any matching image
+              // Find image
               final img = (btn.imageId != null)
                   ? board.images.firstWhere(
                       (i) => i.id == btn.imageId,
@@ -150,26 +226,55 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
 
               return GestureDetector(
                 onTap: () {
-                  // Example: print to console
-                  print("Button tapped: ${btn.label}");
+                  // If there's a sub-board path, open it
+                  if (btn.loadBoard != null && btn.loadBoard!.path != null) {
+                    _openSubBoard(btn.loadBoard!.path!);
+                  } else {
+                    // Otherwise, call the callback to add label to text bar
+                    widget.onButtonNoLoadBoard(btn.label);
+                  }
                 },
                 child: Card(
-                  // Use the button's color or fallback
                   color: bgColor,
                   margin: const EdgeInsets.all(4),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  child: Stack(
                     children: [
-                      _buildImageWidget(img),
-                      const SizedBox(height: 8),
-                      Text(
-                        btn.label,
-                        style: const TextStyle(
-                          color: Colors.black,
-                          fontSize: 22,
+                      // The main content
+                      Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            _buildImageWidget(img),
+                            const SizedBox(height: 8),
+                            Text(
+                              btn.label,
+                              style: const TextStyle(
+                                color: Colors.black,
+                                fontSize: 22,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
                         ),
-                        textAlign: TextAlign.center,
                       ),
+                      // The small + badge if loadBoard != null
+                      if (btn.loadBoard != null)
+                        Positioned(
+                          top: 2,
+                          right: 2,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: Colors.red,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Text(
+                              '+',
+                              style:
+                                  TextStyle(color: Colors.white, fontSize: 16),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -183,7 +288,6 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
 
   Widget _buildImageWidget(OpenBoardImage? img) {
     if (img == null) {
-      // No image for this button
       return const Icon(
         Icons.image_not_supported,
         size: 50,
@@ -194,8 +298,8 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
     // If local path is set
     if (img.path != null && img.path!.isNotEmpty) {
       // Detect if it's an svg
-      final isSvg = img.path!.toLowerCase().endsWith('.svg') 
-                    || (img.contentType?.contains('svg') ?? false);
+      final isSvg = img.path!.toLowerCase().endsWith('.svg') ||
+          (img.contentType?.contains('svg') ?? false);
 
       if (isSvg) {
         final svgPath = '${widget.folderPath}/${img.path}';
@@ -206,7 +310,7 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
           width: 60,
           height: 60,
           placeholderBuilder: (ctx) => const Icon(
-            Icons.broken_image, 
+            Icons.broken_image,
             color: Colors.white,
           ),
         );
@@ -219,16 +323,16 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
           rasterPath,
           width: 60,
           height: 60,
-          errorBuilder: (ctx, obj, stack) => 
-            const Icon(Icons.broken_image, color: Colors.white),
+          errorBuilder: (ctx, obj, stack) =>
+              const Icon(Icons.broken_image, color: Colors.white),
         );
       }
     }
 
-    // If remote URL is set
+    // If remote URL
     if (img.url != null && img.url!.isNotEmpty) {
-      final isSvgUrl = img.url!.toLowerCase().endsWith('.svg') 
-                       || (img.contentType?.contains('svg') ?? false);
+      final isSvgUrl = img.url!.toLowerCase().endsWith('.svg') ||
+          (img.contentType?.contains('svg') ?? false);
 
       if (isSvgUrl) {
         return SvgPicture.network(
@@ -236,7 +340,7 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
           width: 60,
           height: 60,
           placeholderBuilder: (ctx) => const Icon(
-            Icons.broken_image, 
+            Icons.broken_image,
             color: Colors.white,
           ),
         );
@@ -245,13 +349,13 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
           img.url!,
           width: 60,
           height: 60,
-          errorBuilder: (ctx, obj, stack) => 
-            const Icon(Icons.broken_image, color: Colors.white),
+          errorBuilder: (ctx, obj, stack) =>
+              const Icon(Icons.broken_image, color: Colors.white),
         );
       }
     }
 
-    // Fallback if no path or url
+    // Fallback
     return const Icon(
       Icons.image_not_supported,
       size: 50,

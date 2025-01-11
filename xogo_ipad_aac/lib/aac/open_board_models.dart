@@ -29,29 +29,56 @@ class OpenBoard {
   }
 }
 
+class OpenBoardLoad {
+  final String? id;
+  final String? url;
+  final String? dataUrl;
+  final String? path;
+
+  OpenBoardLoad({this.id, this.url, this.dataUrl, this.path});
+
+  factory OpenBoardLoad.fromJson(Map<String, dynamic> json) {
+    return OpenBoardLoad(
+      id: json['id']?.toString(),
+      url: json['url']?.toString(),
+      dataUrl: json['data_url']?.toString(),
+      path: json['path']?.toString(),
+    );
+  }
+}
+
 class OpenBoardButton {
   final String id;
   final String label;
   final String? imageId;
-  final String? backgroundColorString;   // e.g. "rgb(255, 255, 170)" or "rgba(200, 255, 255, 0.2)"
+  final String? backgroundColorString;
+  final OpenBoardLoad? loadBoard;
 
   OpenBoardButton({
     required this.id,
     required this.label,
     this.imageId,
     this.backgroundColorString,
+    this.loadBoard,
   });
 
   factory OpenBoardButton.fromJson(Map<String, dynamic> json) {
+    // If "load_board" is present, parse it; else null
+    OpenBoardLoad? loadBoard;
+    if (json['load_board'] != null) {
+      loadBoard = OpenBoardLoad.fromJson(json['load_board']);
+    }
+
     return OpenBoardButton(
-      // Force ID to a string
       id: json['id']?.toString() ?? '???',
       label: json['label']?.toString() ?? '???',
       imageId: json['image_id']?.toString(),
       backgroundColorString: json['background_color']?.toString(),
+      loadBoard: loadBoard,
     );
   }
 }
+
 
 class OpenBoardGrid {
   final int rows;

@@ -294,47 +294,63 @@ class _HomePageState extends State<HomePage> {
                         _navButton("Personal Care"),
                         _navButton("Import"),
                         const Spacer(),
-                        // Example: "account" dialog button
+                        // "account" button, filling horizontal space and centering text
                         Padding(
                           padding: const EdgeInsets.all(3.0),
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              backgroundColor: Colors.green,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 20),
-                            ),
-                            onPressed: () {
-                              showDialog(
-                                context: context,
-                                builder: (context) => AlertDialog(
-                                  backgroundColor: Colors.black87,
-                                  content: LoginWindow(),
+                          child: SizedBox(
+                            width: double
+                                .infinity, // fill entire width of the column (200px)
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                backgroundColor: Colors.green,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
-                              );
-                            },
-                            child: const Text("account",
-                                style: TextStyle(fontSize: 20)),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 20),
+                              ),
+                              onPressed: () {
+                                showDialog(
+                                  context: context,
+                                  builder: (context) => const AlertDialog(
+                                    backgroundColor: Colors.black87,
+                                    content: LoginWindow(),
+                                  ),
+                                );
+                              },
+                              child: const Text(
+                                "Settings",
+                                textAlign:
+                                    TextAlign.center, // ensure text is centered
+                                style: TextStyle(fontSize: 20),
+                              ),
+                            ),
                           ),
                         ),
                         const Spacer(),
-                        // Keyboard button
+                        // "keyboard" button, filling horizontal space and centering text
                         Padding(
-                          padding: const EdgeInsets.all(8.0),
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              backgroundColor: Colors.green,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
+                          padding: const EdgeInsets.all(3.0),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                backgroundColor: Colors.green,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 20),
                               ),
-                              padding: const EdgeInsets.symmetric(vertical: 20),
+                              onPressed: _openKeyboardPage,
+                              child: const Text(
+                                "Keyboard",
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 20),
+                              ),
                             ),
-                            onPressed: _openKeyboardPage,
-                            child: const Text("Keyboard",
-                                style: TextStyle(fontSize: 20)),
                           ),
                         ),
                       ],
@@ -344,10 +360,19 @@ class _HomePageState extends State<HomePage> {
                   // Main Content Area
                   Expanded(
                     child: OpenBoardAACViewer(
-                      key: ValueKey(
-                          _selectedBoardPath), // Ensures a rebuild when path changes
+                      key: ValueKey(_selectedBoardPath),
                       obfPath: _selectedBoardPath,
                       folderPath: 'assets/boards',
+                      onButtonNoLoadBoard: (String label) {
+                        // Append or set label in top text field
+                        setState(() {
+                          // If you want to append
+                          _controller.text +=
+                              (_controller.text.isEmpty ? '' : ' ') + label;
+                          _controller.selection = TextSelection.collapsed(
+                              offset: _controller.text.length);
+                        });
+                      },
                     ),
                   ),
                 ],
