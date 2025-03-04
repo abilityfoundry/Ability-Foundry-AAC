@@ -30,9 +30,9 @@ class _VoiceInputButtonState extends State<VoiceInputButton> {
       onLongPressUp: _stopRecording, // Stop when released
       child: Container(
         padding: const EdgeInsets.all(8.0),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: Colors.redAccent,
+          color: _isRecording ? Colors.redAccent : Colors.transparent,
         ),
         child: const Icon(
           Icons.mic,
@@ -49,12 +49,12 @@ class _VoiceInputButtonState extends State<VoiceInputButton> {
       // Check permission
       if (await _audioRecorder.hasPermission()) {
         final tempDir = await getTemporaryDirectory();
-        _audioPath = '${tempDir.path}/my_recording.wav';
+        _audioPath = '${tempDir.path}/my_recording.m4a';
 
         // Start recording
         await _audioRecorder.start(
           path: _audioPath,
-          encoder: AudioEncoder.aacLc, // Changed encoder
+          encoder: AudioEncoder.aacLc,
           bitRate: 128000,
           samplingRate: 44100,
         );
@@ -79,12 +79,9 @@ class _VoiceInputButtonState extends State<VoiceInputButton> {
       setState(() => _isRecording = false);
 
       if (path != null) {
-        // Now call OpenAI's createTranscription
         final audioFile = File(path);
 
         if (audioFile.existsSync()) {
-          // Make sure you have set your OpenAI.apiKey = "YOUR_API_KEY" somewhere in your app.
-
           // Create transcription
           final transcription = await OpenAI.instance.audio.createTranscription(
             file: audioFile,
@@ -98,6 +95,14 @@ class _VoiceInputButtonState extends State<VoiceInputButton> {
 
           // Pass it back to the parent
           widget.onTranscribed(recognizedText);
+
+          // Delete the recording file after transcription
+          try {
+            await audioFile.delete();
+            print('Recording file deleted: $path');
+          } catch (deleteError) {
+            print('Error deleting recording file: $deleteError');
+          }
         } else {
           print('Audio file not found at $path');
         }

@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:xogo_ipad_aac/aac/open_board_aac_viewer.dart';
 import 'package:xogo_ipad_aac/keyboard_page/custom_keyboard_page.dart';
 import 'package:xogo_ipad_aac/login_window.dart';
+import 'package:xogo_ipad_aac/suggestions_section.dart';
 import 'top_bar.dart';
 
 class HomePage extends StatefulWidget {
@@ -22,7 +23,8 @@ class _HomePageState extends State<HomePage> {
   final FocusNode _focusNode = FocusNode();
   final FlutterTts flutterTts = FlutterTts();
 
-  final List<String> suggestions = [
+  // Default suggestions list
+  final List<String> defaultSuggestions = [
     "I'm hungry",
     "I'm thirsty",
     "I want to take a break",
@@ -30,11 +32,10 @@ class _HomePageState extends State<HomePage> {
     "No"
   ];
 
-  // This holds our currently selected .obf file path.
-  // Start with the main menu or any default.
+  // Currently selected board path (default board)
   String _selectedBoardPath = 'assets/boards/food_drinks.obf';
 
-  // A map of navigation labels to their .obf paths (adjust file names as needed)
+  // Navigation labels mapped to .obf paths
   final Map<String, String> _boardPaths = {
     'Food & Drink': 'assets/boards/food_drinks.obf',
     'Medication': 'assets/boards/medication.obf',
@@ -43,15 +44,14 @@ class _HomePageState extends State<HomePage> {
     'Import': 'assets/boards/import.obf',
   };
 
-  // Track which nav is "selected" for highlighting
+  // Track selected navigation label for highlighting
   String? _selectedNavLabel;
 
   @override
   void initState() {
     super.initState();
     _initializeTts();
-
-    // Request focus so we can type immediately
+    // Request focus so that the text field is active
     WidgetsBinding.instance.addPostFrameCallback((_) {
       FocusScope.of(context).requestFocus(_focusNode);
     });
@@ -63,7 +63,6 @@ class _HomePageState extends State<HomePage> {
     await flutterTts.setVolume(1.0);
     await flutterTts.setPitch(1.0);
     await flutterTts.awaitSpeakCompletion(true);
-
     flutterTts.setStartHandler(() {});
     flutterTts.setCompletionHandler(() {});
     flutterTts.setErrorHandler((msg) {
@@ -74,7 +73,6 @@ class _HomePageState extends State<HomePage> {
   Future<void> _speakText() async {
     final currentText = _controller.text;
     print("Speaking: $currentText");
-
     if (currentText.isNotEmpty) {
       var result = await flutterTts.speak(currentText);
       if (result == 1) {
@@ -91,11 +89,9 @@ class _HomePageState extends State<HomePage> {
     final currentText = _controller.text;
     final tempDir = await getTemporaryDirectory();
     final speechOutputDir = Directory('${tempDir.path}/speechOutput');
-
     if (!await speechOutputDir.exists()) {
       await speechOutputDir.create(recursive: true);
     }
-
     File speechFile = await OpenAI.instance.audio.createSpeech(
       model: "tts-1",
       input: currentText,
@@ -104,48 +100,36 @@ class _HomePageState extends State<HomePage> {
       outputDirectory: speechOutputDir,
       outputFileName: "anas",
     );
-
     // Rename .mpeg to .mp3 if necessary
     if (speechFile.path.endsWith('.mpeg')) {
       final newPath = speechFile.path.replaceAll('.mpeg', '.mp3');
       speechFile = await speechFile.rename(newPath);
     }
-
-    // Check file existence and size
     final exists = await speechFile.exists();
     final size = exists ? await speechFile.length() : 0;
     print("File exists: $exists, size: $size bytes, path: ${speechFile.path}");
-
     if (!exists || size == 0) {
       print("Audio file not created properly.");
       return;
     }
-
     final player = AudioPlayer();
-
-    // Listen for playback completion
     player.playerStateStream.listen((playerState) async {
       if (playerState.processingState == ProcessingState.completed) {
         await player.stop();
         await player.dispose();
-
         if (await speechFile.exists()) {
           await speechFile.delete();
           print("File deleted after playback.");
         }
       }
     });
-
     bool fileSetSuccessfully = false;
     try {
-      // Attempt with setFilePath first
       await player.setFilePath(speechFile.path);
       fileSetSuccessfully = true;
     } catch (e) {
       print("setFilePath failed: $e");
     }
-
-    // Only call play if we successfully set the file path
     if (fileSetSuccessfully) {
       await player.play();
     }
@@ -178,7 +162,6 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _openKeyboardPage() async {
-    // Use PageRouteBuilder to remove default slide animation
     await Navigator.push(
       context,
       PageRouteBuilder(
@@ -197,23 +180,19 @@ class _HomePageState extends State<HomePage> {
             },
           );
         },
-        // no animation, etc.
       ),
     );
   }
 
-  // The home button on top bar should always go home.
-  // Since we are already on the home page, tapping home here can do nothing or reset state if needed.
+  // Home button callback (reset state if needed)
   void _goHome() {
-    // Already on home. Optionally reset state if you want.
-    // For example: setState(() => _selectedBoardPath = 'assets/boards/main_menu.obf');
+    // Already on home. Optionally reset state.
   }
 
-  // Called when user taps a nav button. We'll set the selected .obf path.
+  // Called when a nav button is tapped. Sets the selected board.
   void _onNavTap(String label) {
     final path = _boardPaths[label];
     print("Tapping on $label => board path: $path");
-
     setState(() {
       _selectedNavLabel = label;
       _selectedBoardPath = path ?? 'assets/boards/main_menu.obf';
@@ -238,45 +217,20 @@ class _HomePageState extends State<HomePage> {
                 onDeleteOneChar: _deleteOneCharacter,
                 onClearAll: _clearAllCharacters,
                 onPaste: _pasteFromClipboard,
-                onHome: _goHome, // Home button here does nothing
+                onHome: _goHome,
               ),
             ),
-
-            // Suggestion Row
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: suggestions.map((sugg) {
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8.0),
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          backgroundColor: Colors.black26,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                        ),
-                        onPressed: () {
-                          _controller.text = sugg;
-                          _controller.selection = TextSelection.collapsed(
-                              offset: _controller.text.length);
-                        },
-                        child: Text(
-                          sugg,
-                          style: const TextStyle(fontSize: 23),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
+            // Suggestions Section (dynamic via OpenAI API)
+            SuggestionsSection(
+              controller: _controller,
+              defaultSuggestions: defaultSuggestions,
+              onSuggestionSelected: (sugg) {
+                _controller.text = sugg;
+                _controller.selection =
+                    TextSelection.collapsed(offset: _controller.text.length);
+              },
             ),
-
             const Divider(color: Colors.white54, thickness: 1),
-
             Expanded(
               child: Row(
                 children: [
@@ -287,21 +241,17 @@ class _HomePageState extends State<HomePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Example nav buttons:
-                        //! adding more elements will cause an overflow.
-                        //!  use scrollable view instead.
                         _navButton("Food & Drink"),
                         _navButton("Medication"),
                         _navButton("Play"),
                         _navButton("Personal Care"),
                         _navButton("Import"),
                         const Spacer(),
-                        // "account" button, filling horizontal space and centering text
+                        // Account button
                         Padding(
                           padding: const EdgeInsets.all(3.0),
                           child: SizedBox(
-                            width: double
-                                .infinity, // fill entire width of the column (200px)
+                            width: double.infinity,
                             child: ElevatedButton(
                               style: ElevatedButton.styleFrom(
                                 foregroundColor: Colors.white,
@@ -323,8 +273,7 @@ class _HomePageState extends State<HomePage> {
                               },
                               child: const Text(
                                 "Account",
-                                textAlign:
-                                    TextAlign.center, // ensure text is centered
+                                textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 25,
                                   fontWeight: FontWeight.bold,
@@ -334,7 +283,7 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                         const Spacer(),
-                        // "keyboard" button, filling horizontal space and centering text
+                        // Keyboard button
                         Padding(
                           padding: const EdgeInsets.all(3.0),
                           child: SizedBox(
@@ -353,8 +302,10 @@ class _HomePageState extends State<HomePage> {
                               child: const Text(
                                 "Keyboard",
                                 textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 25,
-                                fontWeight: FontWeight.bold,),
+                                style: TextStyle(
+                                  fontSize: 25,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ),
@@ -362,7 +313,6 @@ class _HomePageState extends State<HomePage> {
                       ],
                     ),
                   ),
-
                   // Main Content Area
                   Expanded(
                     child: OpenBoardAACViewer(
@@ -370,9 +320,7 @@ class _HomePageState extends State<HomePage> {
                       obfPath: _selectedBoardPath,
                       folderPath: 'assets/boards',
                       onButtonNoLoadBoard: (String label) {
-                        // Append or set label in top text field
                         setState(() {
-                          // If you want to append
                           _controller.text +=
                               (_controller.text.isEmpty ? '' : ' ') + label;
                           _controller.selection = TextSelection.collapsed(
@@ -390,10 +338,9 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // Reusable nav button widget
+  // Reusable nav button widget with rounded selection indicator
   Widget _navButton(String label) {
     bool isSelected = (_selectedNavLabel == label);
-
     return Container(
       margin: const EdgeInsets.only(top: 8),
       child: ElevatedButton(
@@ -401,11 +348,13 @@ class _HomePageState extends State<HomePage> {
           foregroundColor: Colors.white,
           backgroundColor: isSelected ? Colors.deepPurple : Colors.black26,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(0),
+            borderRadius: isSelected
+                ? BorderRadius.circular(20)
+                : BorderRadius.circular(8),
           ),
           padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 10),
         ),
-        onPressed: () => _onNavTap(label), // update selected board
+        onPressed: () => _onNavTap(label),
         child: Row(
           children: [
             const Icon(Icons.circle, size: 20, color: Colors.white),
@@ -419,3 +368,4 @@ class _HomePageState extends State<HomePage> {
     );
   }
 }
+

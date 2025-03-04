@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:xogo_ipad_aac/suggestions_section.dart';
 import 'package:xogo_ipad_aac/top_bar.dart';
+import 'package:dart_openai/dart_openai.dart';
 
+// CustomKeyboardPage with suggestions integrated above the keyboard.
 class CustomKeyboardPage extends StatefulWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
   final FlutterTts flutterTts;
   final Future<void> Function() speakText;
-    final Future<void> Function() speakTextOpenAI;
+  final Future<void> Function() speakTextOpenAI;
   final VoidCallback deleteOneChar;
   final VoidCallback clearAllChars;
   final Future<void> Function() pasteFromClipboard;
-  final VoidCallback onHome; // Add onHome callback here
+  final VoidCallback onHome;
 
   const CustomKeyboardPage({
     super.key,
@@ -24,7 +27,7 @@ class CustomKeyboardPage extends StatefulWidget {
     required this.deleteOneChar,
     required this.clearAllChars,
     required this.pasteFromClipboard,
-    required this.onHome, // require it in constructor
+    required this.onHome,
   });
 
   @override
@@ -53,7 +56,7 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
   void initState() {
     super.initState();
 
-    // Focus to the textfield so we can start typing
+    // Focus to the text field so we can start typing.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       FocusScope.of(context).requestFocus(widget.focusNode);
     });
@@ -73,7 +76,8 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
   }
 
   void _onKeyTap(String keyValue) {
-    final insertedValue = _isCaps ? keyValue.toUpperCase() : keyValue.toLowerCase();
+    final insertedValue =
+        _isCaps ? keyValue.toUpperCase() : keyValue.toLowerCase();
     final text = widget.controller.text;
     final selection = widget.controller.selection;
     final newText = text.replaceRange(selection.start, selection.end, insertedValue);
@@ -102,8 +106,9 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
       backgroundColor: Colors.black87,
       body: SafeArea(
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Shared Top Bar
+            // Shared Top Bar.
             Padding(
               padding: const EdgeInsets.all(8.0),
               child: TopBar(
@@ -114,24 +119,41 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
                 onDeleteOneChar: widget.deleteOneChar,
                 onClearAll: widget.clearAllChars,
                 onPaste: widget.pasteFromClipboard,
-                onHome: widget.onHome, // Provide the onHome callback here
+                onHome: widget.onHome,
                 useSystemKeyboard: _useSystemKeyboard,
               ),
             ),
-
-            // A back button to return to HomePage (optional since we have a Home button now)
+            // Back button row.
             Row(
               children: [
                 IconButton(
-                  icon: Icon(Icons.arrow_back, color: Colors.white),
+                  icon: const Icon(Icons.arrow_back, color: Colors.white),
                   onPressed: () => Navigator.pop(context),
                 ),
-                Text("Custom Keyboard", style: TextStyle(color: Colors.white, fontSize: 20)),
+                const Text(
+                  "Custom Keyboard",
+                  style: TextStyle(color: Colors.white, fontSize: 20),
+                ),
               ],
             ),
-
+            // Suggestions Section is added here.
+            SuggestionsSection(
+              controller: widget.controller,
+              defaultSuggestions: const [
+                "I'm hungry",
+                "I'm thirsty",
+                "I want to take a break",
+                "Yes!",
+                "No"
+              ],
+              onSuggestionSelected: (sugg) {
+                widget.controller.text = sugg;
+                widget.controller.selection = TextSelection.collapsed(
+                    offset: widget.controller.text.length);
+              },
+            ),
+            // Spacer to push keyboard layout to the bottom.
             Expanded(child: Container()),
-
             if (_showKeyboard && !_useSystemKeyboard)
               Container(
                 color: Colors.black54,
@@ -147,14 +169,17 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
                             children: row.map((keyValue) {
                               return Expanded(
                                 child: Container(
-                                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                                  margin:
+                                      const EdgeInsets.symmetric(horizontal: 3),
                                   child: ElevatedButton(
                                     style: ElevatedButton.styleFrom(
                                       foregroundColor: Colors.white,
                                       backgroundColor: _commonKeyColor,
                                       shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(8)),
-                                      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+                                          borderRadius:
+                                              BorderRadius.circular(8)),
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 20, horizontal: 16),
                                     ),
                                     onPressed: () => _onKeyTap(keyValue),
                                     child: Text(
@@ -177,21 +202,26 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
                           children: [
                             Expanded(
                               child: Container(
-                                margin: const EdgeInsets.symmetric(horizontal: 2),
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 2),
                                 child: ElevatedButton(
                                   style: ElevatedButton.styleFrom(
                                     foregroundColor: Colors.white,
                                     backgroundColor: _functionalKeyColor,
                                     shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(4)),
-                                    padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+                                        borderRadius:
+                                            BorderRadius.circular(4)),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 20, horizontal: 16),
                                   ),
                                   onPressed: _toggleCaps,
                                   child: Text(
                                     'Caps',
                                     style: TextStyle(
                                       fontSize: 20,
-                                      fontWeight: _isCaps ? FontWeight.bold : FontWeight.normal,
+                                      fontWeight: _isCaps
+                                          ? FontWeight.bold
+                                          : FontWeight.normal,
                                     ),
                                   ),
                                 ),
@@ -200,14 +230,17 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
                             Expanded(
                               flex: 2,
                               child: Container(
-                                margin: const EdgeInsets.symmetric(horizontal: 2),
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 2),
                                 child: ElevatedButton(
                                   style: ElevatedButton.styleFrom(
                                     foregroundColor: Colors.white,
                                     backgroundColor: _commonKeyColor,
                                     shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(4)),
-                                    padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+                                        borderRadius:
+                                            BorderRadius.circular(4)),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 20, horizontal: 16),
                                   ),
                                   onPressed: () => _onKeyTap(' '),
                                   child: Text('Space', style: _keyTextStyle),
@@ -216,17 +249,20 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
                             ),
                             Expanded(
                               child: Container(
-                                margin: const EdgeInsets.symmetric(horizontal: 2),
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 2),
                                 child: ElevatedButton(
                                   style: ElevatedButton.styleFrom(
                                     foregroundColor: Colors.white,
                                     backgroundColor: _functionalKeyColor,
                                     shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(4)),
-                                    padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+                                        borderRadius:
+                                            BorderRadius.circular(4)),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 20, horizontal: 16),
                                   ),
                                   onPressed: () {
-                                    // Enter action if needed
+                                    // Add Enter action if needed.
                                   },
                                   child: Text('Enter', style: _keyTextStyle),
                                 ),
@@ -234,14 +270,17 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
                             ),
                             Expanded(
                               child: Container(
-                                margin: const EdgeInsets.symmetric(horizontal: 2),
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 2),
                                 child: ElevatedButton(
                                   style: ElevatedButton.styleFrom(
                                     foregroundColor: Colors.white,
                                     backgroundColor: _functionalKeyColor,
                                     shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(4)),
-                                    padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+                                        borderRadius:
+                                            BorderRadius.circular(4)),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 20, horizontal: 16),
                                   ),
                                   onPressed: _switchToSystemKeyboard,
                                   child: Text('Sys KB', style: _keyTextStyle),
