@@ -51,7 +51,7 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _initializeTts();
-    // Request focus so that the text field is active
+    // Request focus so that the text field is active.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       FocusScope.of(context).requestFocus(_focusNode);
     });
@@ -202,7 +202,7 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black87,
+      backgroundColor: const Color(0xFF221F41),
       body: SafeArea(
         child: Column(
           children: [
@@ -220,116 +220,139 @@ class _HomePageState extends State<HomePage> {
                 onHome: _goHome,
               ),
             ),
-            // Suggestions Section (dynamic via OpenAI API)
-            SuggestionsSection(
-              controller: _controller,
-              defaultSuggestions: defaultSuggestions,
-              onSuggestionSelected: (sugg) {
-                _controller.text = sugg;
-                _controller.selection =
-                    TextSelection.collapsed(offset: _controller.text.length);
-              },
-            ),
-            const Divider(color: Colors.white54, thickness: 1),
+            // Spacer between top bar and main content.
+            const SizedBox(height: 12),
+            // Main content area with padding around the row.
             Expanded(
-              child: Row(
-                children: [
-                  // Left Navigation Bar
-                  Container(
-                    width: 200,
-                    color: Colors.black54,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _navButton("Food & Drink"),
-                        _navButton("Medication"),
-                        _navButton("Play"),
-                        _navButton("Personal Care"),
-                        _navButton("Import"),
-                        const Spacer(),
-                        // Account button
-                        Padding(
-                          padding: const EdgeInsets.all(3.0),
-                          child: SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                backgroundColor: const Color(0xFF574CD5),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 20),
-                              ),
-                              onPressed: () {
-                                showDialog(
-                                  context: context,
-                                  builder: (context) => const AlertDialog(
-                                    backgroundColor: Colors.black87,
-                                    content: LoginWindow(),
+              child: Padding(
+                padding: const EdgeInsets.all(12.0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Left Navigation Bar with some right spacing.
+                    Padding(
+                      padding: const EdgeInsets.only(right: 12.0),
+                      child: Container(
+                        width: 200,
+                        padding: const EdgeInsets.all(8.0),
+                        decoration: BoxDecoration(
+                          color: Colors.black54,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _navButton("Food & Drink"),
+                            _navButton("Medication"),
+                            _navButton("Play"),
+                            _navButton("Personal Care"),
+                            _navButton("Import"),
+                            const Spacer(),
+                            // Account button
+                            Padding(
+                              padding: const EdgeInsets.all(3.0),
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    foregroundColor: Colors.white,
+                                    backgroundColor: const Color(0xFF574CD5),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(vertical: 20),
                                   ),
-                                );
+                                  onPressed: () {
+                                    showDialog(
+                                      context: context,
+                                      builder: (context) => const AlertDialog(
+                                        backgroundColor: Colors.black87,
+                                        content: LoginWindow(),
+                                      ),
+                                    );
+                                  },
+                                  child: const Text(
+                                    "Account",
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 25,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const Spacer(),
+                            // Keyboard button
+                            Padding(
+                              padding: const EdgeInsets.all(3.0),
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    foregroundColor: Colors.white,
+                                    backgroundColor: Colors.green,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(vertical: 20),
+                                  ),
+                                  onPressed: _openKeyboardPage,
+                                  child: const Text(
+                                    "Keyboard",
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 25,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Right Column: SuggestionsSection on top and OpenBoardAACViewer below.
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Suggestions Section with bottom spacing.
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8.0),
+                            child: SuggestionsSection(
+                              controller: _controller,
+                              defaultSuggestions: defaultSuggestions,
+                              onSuggestionSelected: (sugg) {
+                                _controller.text = sugg;
+                                _controller.selection = TextSelection.collapsed(
+                                    offset: _controller.text.length);
                               },
-                              child: const Text(
-                                "Account",
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 25,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
                             ),
                           ),
-                        ),
-                        const Spacer(),
-                        // Keyboard button
-                        Padding(
-                          padding: const EdgeInsets.all(3.0),
-                          child: SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                backgroundColor: Colors.green,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 20),
-                              ),
-                              onPressed: _openKeyboardPage,
-                              child: const Text(
-                                "Keyboard",
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 25,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
+                          const Divider(color: Colors.white54, thickness: 1),
+                          // OpenBoardAACViewer takes the rest of the space.
+                          Expanded(
+                            child: OpenBoardAACViewer(
+                              key: ValueKey(_selectedBoardPath),
+                              obfPath: _selectedBoardPath,
+                              folderPath: 'assets/boards',
+                              onButtonNoLoadBoard: (String label) {
+                                setState(() {
+                                  _controller.text +=
+                                      (_controller.text.isEmpty ? '' : ' ') + label;
+                                  _controller.selection = TextSelection.collapsed(
+                                      offset: _controller.text.length);
+                                });
+                              },
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  // Main Content Area
-                  Expanded(
-                    child: OpenBoardAACViewer(
-                      key: ValueKey(_selectedBoardPath),
-                      obfPath: _selectedBoardPath,
-                      folderPath: 'assets/boards',
-                      onButtonNoLoadBoard: (String label) {
-                        setState(() {
-                          _controller.text +=
-                              (_controller.text.isEmpty ? '' : ' ') + label;
-                          _controller.selection = TextSelection.collapsed(
-                              offset: _controller.text.length);
-                        });
-                      },
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
@@ -338,7 +361,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // Reusable nav button widget with rounded selection indicator
+  // Reusable nav button widget with rounded selection indicator.
   Widget _navButton(String label) {
     bool isSelected = (_selectedNavLabel == label);
     return Container(
@@ -368,4 +391,3 @@ class _HomePageState extends State<HomePage> {
     );
   }
 }
-
