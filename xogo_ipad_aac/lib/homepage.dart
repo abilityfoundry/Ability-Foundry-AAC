@@ -3,6 +3,7 @@ import 'package:dart_openai/dart_openai.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart'; // <-- Import
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:xogo_ipad_aac/aac/open_board_aac_viewer.dart';
@@ -45,13 +46,15 @@ class _HomePageState extends State<HomePage> {
   };
 
   // Track selected navigation label for highlighting
-  String? _selectedNavLabel;
+  String? _selectedNavLabel = 'Food & Drink';
 
+  // Persist the selected text color; default is black.
+  Color _selectedTextColor = Colors.black;
+  
   @override
   void initState() {
     super.initState();
     _initializeTts();
-    // Request focus so that the text field is active.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       FocusScope.of(context).requestFocus(_focusNode);
     });
@@ -189,6 +192,24 @@ class _HomePageState extends State<HomePage> {
     // Already on home. Optionally reset state.
   }
 
+  // Return a FontAwesome icon based on label
+  IconData _getIconForLabel(String label) {
+    switch (label) {
+      case 'Food & Drink':
+        return FontAwesomeIcons.utensils;
+      case 'Medication':
+        return FontAwesomeIcons.pills;
+      case 'Play':
+        return FontAwesomeIcons.gamepad;
+      case 'Personal Care':
+        return FontAwesomeIcons.shower;
+      case 'Import':
+        return FontAwesomeIcons.fileImport;
+      default:
+        return Icons.circle; // fallback if label not found
+    }
+  }
+
   // Called when a nav button is tapped. Sets the selected board.
   void _onNavTap(String label) {
     final path = _boardPaths[label];
@@ -206,7 +227,6 @@ class _HomePageState extends State<HomePage> {
       body: SafeArea(
         child: Column(
           children: [
-            // Shared Top Bar
             Padding(
               padding: const EdgeInsets.all(8.0),
               child: TopBar(
@@ -220,16 +240,14 @@ class _HomePageState extends State<HomePage> {
                 onHome: _goHome,
               ),
             ),
-            // Spacer between top bar and main content.
             const SizedBox(height: 12),
-            // Main content area with padding around the row.
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.all(12.0),
+                padding: const EdgeInsets.all(15.0),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Left Navigation Bar with some right spacing.
+                    // Left navigation bar...
                     Padding(
                       padding: const EdgeInsets.only(right: 12.0),
                       child: Container(
@@ -237,7 +255,7 @@ class _HomePageState extends State<HomePage> {
                         padding: const EdgeInsets.all(8.0),
                         decoration: BoxDecoration(
                           color: Colors.black54,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(15),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -248,7 +266,6 @@ class _HomePageState extends State<HomePage> {
                             _navButton("Personal Care"),
                             _navButton("Import"),
                             const Spacer(),
-                            // Account button
                             Padding(
                               padding: const EdgeInsets.all(3.0),
                               child: SizedBox(
@@ -283,7 +300,6 @@ class _HomePageState extends State<HomePage> {
                               ),
                             ),
                             const Spacer(),
-                            // Keyboard button
                             Padding(
                               padding: const EdgeInsets.all(3.0),
                               child: SizedBox(
@@ -313,12 +329,12 @@ class _HomePageState extends State<HomePage> {
                         ),
                       ),
                     ),
-                    // Right Column: SuggestionsSection on top and OpenBoardAACViewer below.
+                    const SizedBox(width: 12.0),
+                    // Right column: SuggestionsSection and OpenBoardAACViewer.
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // Suggestions Section with bottom spacing.
                           Padding(
                             padding: const EdgeInsets.only(bottom: 8.0),
                             child: SuggestionsSection(
@@ -332,7 +348,6 @@ class _HomePageState extends State<HomePage> {
                             ),
                           ),
                           const Divider(color: Colors.white54, thickness: 1),
-                          // OpenBoardAACViewer takes the rest of the space.
                           Expanded(
                             child: OpenBoardAACViewer(
                               key: ValueKey(_selectedBoardPath),
@@ -340,10 +355,15 @@ class _HomePageState extends State<HomePage> {
                               folderPath: 'assets/boards',
                               onButtonNoLoadBoard: (String label) {
                                 setState(() {
-                                  _controller.text +=
-                                      (_controller.text.isEmpty ? '' : ' ') + label;
+                                  _controller.text += (_controller.text.isEmpty ? '' : ' ') + label;
                                   _controller.selection = TextSelection.collapsed(
                                       offset: _controller.text.length);
+                                });
+                              },
+                              textColor: _selectedTextColor,
+                              onTextColorChanged: (Color newColor) {
+                                setState(() {
+                                  _selectedTextColor = newColor;
                                 });
                               },
                             ),
@@ -364,12 +384,15 @@ class _HomePageState extends State<HomePage> {
   // Reusable nav button widget with rounded selection indicator.
   Widget _navButton(String label) {
     bool isSelected = (_selectedNavLabel == label);
+    // Use our helper to get the correct icon for each label
+    final iconData = _getIconForLabel(label);
+
     return Container(
       margin: const EdgeInsets.only(top: 8),
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
           foregroundColor: Colors.white,
-          backgroundColor: isSelected ? Colors.deepPurple : Colors.black26,
+          backgroundColor: isSelected ? const Color(0xFF574CD5) : Colors.black26,
           shape: RoundedRectangleBorder(
             borderRadius: isSelected
                 ? BorderRadius.circular(20)
@@ -380,10 +403,13 @@ class _HomePageState extends State<HomePage> {
         onPressed: () => _onNavTap(label),
         child: Row(
           children: [
-            const Icon(Icons.circle, size: 20, color: Colors.white),
-            const SizedBox(width: 8),
+            Icon(iconData, size: 20, color: Colors.white),
+            const SizedBox(width: 12),
             Expanded(
-              child: Text(label, style: const TextStyle(fontSize: 18)),
+              child: Text(
+                label,
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
             ),
           ],
         ),
