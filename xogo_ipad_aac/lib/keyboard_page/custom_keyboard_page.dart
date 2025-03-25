@@ -16,6 +16,7 @@ class CustomKeyboardPage extends StatefulWidget {
   final VoidCallback clearAllChars;
   final Future<void> Function() pasteFromClipboard;
   final VoidCallback onHome;
+  final bool isSpeaking; // New parameter
 
   const CustomKeyboardPage({
     super.key,
@@ -28,6 +29,7 @@ class CustomKeyboardPage extends StatefulWidget {
     required this.clearAllChars,
     required this.pasteFromClipboard,
     required this.onHome,
+    required this.isSpeaking,
   });
 
   @override
@@ -80,7 +82,8 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
         _isCaps ? keyValue.toUpperCase() : keyValue.toLowerCase();
     final text = widget.controller.text;
     final selection = widget.controller.selection;
-    final newText = text.replaceRange(selection.start, selection.end, insertedValue);
+    final newText =
+        text.replaceRange(selection.start, selection.end, insertedValue);
     widget.controller.text = newText;
     widget.controller.selection =
         TextSelection.collapsed(offset: selection.start + insertedValue.length);
@@ -121,6 +124,7 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
                 onPaste: widget.pasteFromClipboard,
                 onHome: widget.onHome,
                 useSystemKeyboard: _useSystemKeyboard,
+                isSpeaking: widget.isSpeaking,
               ),
             ),
             // Back button row.
@@ -209,8 +213,7 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
                                     foregroundColor: Colors.white,
                                     backgroundColor: _functionalKeyColor,
                                     shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(4)),
+                                        borderRadius: BorderRadius.circular(4)),
                                     padding: const EdgeInsets.symmetric(
                                         vertical: 20, horizontal: 16),
                                   ),
@@ -237,8 +240,7 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
                                     foregroundColor: Colors.white,
                                     backgroundColor: _commonKeyColor,
                                     shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(4)),
+                                        borderRadius: BorderRadius.circular(4)),
                                     padding: const EdgeInsets.symmetric(
                                         vertical: 20, horizontal: 16),
                                   ),
@@ -256,8 +258,7 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
                                     foregroundColor: Colors.white,
                                     backgroundColor: _functionalKeyColor,
                                     shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(4)),
+                                        borderRadius: BorderRadius.circular(4)),
                                     padding: const EdgeInsets.symmetric(
                                         vertical: 20, horizontal: 16),
                                   ),
@@ -277,8 +278,7 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
                                     foregroundColor: Colors.white,
                                     backgroundColor: _functionalKeyColor,
                                     shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(4)),
+                                        borderRadius: BorderRadius.circular(4)),
                                     padding: const EdgeInsets.symmetric(
                                         vertical: 20, horizontal: 16),
                                   ),

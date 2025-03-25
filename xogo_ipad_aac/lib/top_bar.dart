@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:xogo_ipad_aac/speaker_button.dart';
 import 'package:xogo_ipad_aac/firestore_service.dart';
 import 'package:xogo_ipad_aac/voice_input_button.dart'; // Ensure correct import path
 
@@ -14,6 +15,7 @@ class TopBar extends StatelessWidget {
   final bool useSystemKeyboard;
   final double iconSize;
   final VoidCallback onHome; // New callback for home button
+  final bool isSpeaking; // New parameter
 
   // Create an instance of FirestoreService
   final firestoreService = FirestoreService();
@@ -27,6 +29,7 @@ class TopBar extends StatelessWidget {
     required this.onDeleteOneChar,
     required this.onClearAll,
     required this.onPaste,
+    required this.isSpeaking,
     this.useSystemKeyboard = false,
     this.iconSize = 40,
     required this.onHome,
@@ -110,9 +113,10 @@ class TopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          IconButton(
-            icon: Icon(Icons.volume_up, color: Colors.white, size: iconSize),
+          SpeakerButton(
+            isSpeaking: isSpeaking,
             onPressed: onSpeak,
+            iconSize: iconSize,
           ),
           // IconButton(
           //   icon: Icon(Icons.volume_up, color: Colors.white, size: iconSize),

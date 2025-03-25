@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:dart_openai/dart_openai.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +24,8 @@ class _HomePageState extends State<HomePage> {
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode();
   final FlutterTts flutterTts = FlutterTts();
+
+  bool _isSpeaking = false; // Track if TTS is playing
 
   // Default suggestions list
   final List<String> defaultSuggestions = [
@@ -50,7 +53,7 @@ class _HomePageState extends State<HomePage> {
 
   // Persist the selected text color; default is black.
   Color _selectedTextColor = Colors.black;
-  
+
   @override
   void initState() {
     super.initState();
@@ -71,20 +74,42 @@ class _HomePageState extends State<HomePage> {
     flutterTts.setErrorHandler((msg) {
       print("TTS Error: $msg");
     });
+
+     // Update TTS event handlers to track state
+    flutterTts.setStartHandler(() {
+      setState(() {
+        _isSpeaking = true;
+      });
+    });
+    flutterTts.setCompletionHandler(() {
+      setState(() {
+        _isSpeaking = false;
+      });
+    });
+    flutterTts.setErrorHandler((msg) {
+      print("TTS Error: $msg");
+      setState(() {
+        _isSpeaking = false;
+      });
+    });
   }
 
   Future<void> _speakText() async {
     final currentText = _controller.text;
     print("Speaking: $currentText");
-    if (currentText.isNotEmpty) {
+    if (currentText.isNotEmpty && !_isSpeaking) {
+      // Start speaking; _isSpeaking will be set in the start handler
       var result = await flutterTts.speak(currentText);
       if (result == 1) {
         print("TTS started successfully.");
       } else {
         print("TTS failed to start.");
+        setState(() {
+          _isSpeaking = false;
+        });
       }
     } else {
-      print("No text to speak.");
+      print("No text to speak or already speaking.");
     }
   }
 
@@ -181,6 +206,7 @@ class _HomePageState extends State<HomePage> {
             onHome: () {
               Navigator.popUntil(context, (route) => route.isFirst);
             },
+            isSpeaking: _isSpeaking,
           );
         },
       ),
@@ -238,6 +264,7 @@ class _HomePageState extends State<HomePage> {
                 onClearAll: _clearAllCharacters,
                 onPaste: _pasteFromClipboard,
                 onHome: _goHome,
+                isSpeaking: _isSpeaking,
               ),
             ),
             const SizedBox(height: 12),
@@ -277,7 +304,8 @@ class _HomePageState extends State<HomePage> {
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(8),
                                     ),
-                                    padding: const EdgeInsets.symmetric(vertical: 20),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 20),
                                   ),
                                   onPressed: () {
                                     showDialog(
@@ -311,7 +339,8 @@ class _HomePageState extends State<HomePage> {
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(8),
                                     ),
-                                    padding: const EdgeInsets.symmetric(vertical: 20),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 20),
                                   ),
                                   onPressed: _openKeyboardPage,
                                   child: const Text(
@@ -355,9 +384,12 @@ class _HomePageState extends State<HomePage> {
                               folderPath: 'assets/boards',
                               onButtonNoLoadBoard: (String label) {
                                 setState(() {
-                                  _controller.text += (_controller.text.isEmpty ? '' : ' ') + label;
-                                  _controller.selection = TextSelection.collapsed(
-                                      offset: _controller.text.length);
+                                  _controller.text +=
+                                      (_controller.text.isEmpty ? '' : ' ') +
+                                          label;
+                                  _controller.selection =
+                                      TextSelection.collapsed(
+                                          offset: _controller.text.length);
                                 });
                               },
                               textColor: _selectedTextColor,
@@ -392,7 +424,8 @@ class _HomePageState extends State<HomePage> {
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
           foregroundColor: Colors.white,
-          backgroundColor: isSelected ? const Color(0xFF574CD5) : Colors.black26,
+          backgroundColor:
+              isSelected ? const Color(0xFF574CD5) : Colors.black26,
           shape: RoundedRectangleBorder(
             borderRadius: isSelected
                 ? BorderRadius.circular(20)
@@ -408,7 +441,8 @@ class _HomePageState extends State<HomePage> {
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                style:
+                    const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
             ),
           ],
