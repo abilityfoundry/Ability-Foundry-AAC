@@ -114,10 +114,10 @@ class TopBar extends StatelessWidget {
             icon: Icon(Icons.volume_up, color: Colors.white, size: iconSize),
             onPressed: onSpeak,
           ),
-          IconButton(
-            icon: Icon(Icons.volume_up, color: Colors.white, size: iconSize),
-            onPressed: onSpeakOpenAI,
-          ),
+          // IconButton(
+          //   icon: Icon(Icons.volume_up, color: Colors.white, size: iconSize),
+          //   onPressed: onSpeakOpenAI,
+          // ),
           VoiceInputButton(
             onTranscribed: (text) {
               // Append the recognized text or set it
