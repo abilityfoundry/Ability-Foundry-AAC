@@ -1,175 +1,143 @@
-# XOGO IPAD AAC
 
-An iPad application designed as an Augmentative and Alternative Communication (AAC) system. This project enables users—especially children and people with disabilities—to interact through customizable AAC boards. Users can input messages by tapping on customizable keys, record their voice for transcription via OpenAI Whisper, and use text-to-speech features for auditory feedback.
+# XOGO iPad AAC
 
-## Features
+An **iPad application** designed as an **Augmentative and Alternative Communication (AAC)** system. This project empowers users—especially children and people with disabilities—to communicate using customizable AAC boards, voice transcription, and text-to-speech features.
 
-- **AAC Board Interface**: Displays customizable boards (grids) with buttons representing words or phrases.
-- **Voice Input**: Long press the microphone button to record audio and automatically transcribe speech using OpenAI Whisper.
-- **Text-to-Speech (TTS)**: Converts text input into speech using FlutterTTS as well as OpenAI’s TTS API.
-- **Dynamic Suggestions**: Provides phrase suggestions based on the user’s current input, powered by OpenAI completions.
-- **Custom Keyboard**: Includes an alternative custom keyboard layout that can be toggled with system keyboard support.
-- **Firebase Integration**: Saves tasks and user data to Firebase Firestore and supports user authentication.
+---
 
+### ✨ Features
 
-## Installation
-Clone the Repository
+- **AAC Board Interface** – Displays customizable boards (grids) with buttons representing words or phrases.  
+- **Voice Input** – Long press the microphone to record audio and transcribe speech via **OpenAI Whisper**.  
+- **Text-to-Speech (TTS)** – Converts typed input to speech using **FlutterTTS** and **OpenAI TTS API**.  
+- **Dynamic Suggestions** – Provides context-aware suggestions using **OpenAI completions**.  
+- **Custom Keyboard** – Toggle between system and custom keyboard layouts.  
+- **Firebase Integration** – Syncs tasks and user data with **Firebase Firestore** and supports authentication.  
 
-bash
-Copy
+---
+
+### 🚀 Installation
+
+#### 1. Clone the Repository
+
+```bash
 git clone https://github.com/yourusername/xogo-ipad-aac.git
 cd xogo-ipad-aac
-Install Dependencies
-Run the following command to install all required Flutter packages:
+```
 
-bash
-Copy
+#### 2. Install Dependencies
+
+```bash
 flutter pub get
-Setup Firebase
-Follow Firebase’s setup guide for Flutter to configure Firebase for your project. Update the configuration files accordingly.
+```
 
-Configure OpenAI API
-Add your OpenAI API key to the environment settings (see the env/env.dart file or similar) to enable voice transcription and TTS functionalities.
+#### 3. Setup Firebase
 
-Run the App
-Use your preferred iPad simulator or device:
+Follow [Firebase's Flutter setup guide](https://firebase.google.com/docs/flutter/setup) to configure Firebase. Update your configuration files accordingly.
 
-bash
-Copy
+#### 4. Configure OpenAI API
+
+Add your **OpenAI API key** to `env/env.dart` (or a similar environment file):
+
+```dart
+const String openAIApiKey = 'your-api-key-here';
+```
+
+#### 5. Run the App
+
+```bash
 flutter run
-Project Structure
-open_board_models.dart
-Defines the data models for the AAC boards.
+```
 
-OpenBoard: Represents an AAC board with a unique ID, name, grid layout, buttons, and images.
+---
 
-OpenBoardButton: Represents individual buttons on the board, each containing properties like label, image reference, and optional sub-board loading data.
+### 🗂 Project Structure
 
-OpenBoardGrid: Specifies the grid layout, including the number of rows and columns, and the order of button IDs.
+#### `open_board_models.dart`
+- **OpenBoard** – Represents a full AAC board.
+- **OpenBoardButton** – Defines individual buttons (label, image, sub-board).
+- **OpenBoardGrid** – Layout data (rows, columns, button IDs).
+- **OpenBoardImage** – Image metadata (local or URL).
 
-OpenBoardImage: Represents images associated with buttons, holding file paths or URLs.
+#### `open_board_aac_viewer.dart`
+- Loads and renders AAC boards from JSON.
+- Handles sub-board navigation.
+- Top bar for back navigation & color customization.
 
-open_board_aac_viewer.dart
-Implements a widget to display an AAC board based on an OBF (Open Board Format) file.
+#### `main.dart`
+- App entry point.
+- Initializes Firebase and OpenAI API.
+- Sets up theme and `HomePage`.
 
-Loads board configuration from JSON.
+#### `speaker_button.dart`
+- Animated TTS play/pause button.
+- Disables during audio playback.
 
-Renders the grid of buttons with support for sub-board navigation.
+#### `voice_input_button.dart`
+- Records audio via `record` package.
+- Sends audio to **OpenAI Whisper**.
+- Returns transcribed text.
 
-Includes a top bar with navigation controls (e.g., back to parent board, root board) and a text color customization button.
+#### `suggestions_section.dart`
+- Displays dynamic suggestions.
+- Fetches completions via **OpenAI API**.
+- Clickable suggestions update input field.
 
-main.dart
-The main entry point for the application.
+#### `top_bar.dart`
+- Home, paste, delete, clear, send buttons.
+- Includes **TTS** and **voice input**.
+- Sends messages to Firestore as tasks.
 
-Initializes Firebase and the OpenAI API key.
+#### `firestore_service.dart`
+- Handles Firestore CRUD operations.
+- Manages task completion and FCM token saving.
 
-Sets up the MaterialApp with the home screen (HomePage) and the app’s theme.
+#### `homepage.dart`
+- Main screen combining all features:
+  - Side AAC board navigation
+  - TopBar + Suggestions + AAC Viewer
+  - TTS, board navigation, text management
 
-speaker_button.dart
-A custom button widget that manages text-to-speech.
+#### `custom_keyboard_page.dart`
+- Grid-based custom keyboard layout.
+- Caps lock and system keyboard toggle.
+- Reuses top bar and dynamic suggestions.
 
-Displays an animated play/pause icon.
+---
 
-Disables the button while audio is playing to prevent overlapping TTS actions.
+### 🎮 Usage
 
-voice_input_button.dart
-A widget for recording and transcribing voice input.
+- **🎙 Voice Input** – Long press the mic icon to transcribe speech via Whisper.
+- **🧭 AAC Board** – Tap buttons to add text or navigate sub-boards.
+- **🔊 Text-to-Speech** – Tap the speaker to read the current text aloud.
+- **⌨️ Custom Keyboard** – Use a dedicated layout for manual input.
+- **✅ Task Management** – Tap **Send** to save messages to Firestore (with login).
 
-Uses the record package to capture audio when long pressed.
+---
 
-Sends the recorded audio file to OpenAI Whisper for transcription.
+### 📦 Dependencies
 
-Returns the recognized text to the parent widget for further processing.
+- `flutter` – Cross-platform framework  
+- `firebase_core`, `firebase_auth`, `cloud_firestore`, `firebase_messaging`  
+- `openai_dart_api` – OpenAI Whisper & TTS  
+- `record` – Audio capture  
+- `flutter_tts` – Text-to-speech  
+- `just_audio` – Audio playback  
+- `path_provider` – File storage  
+- `flutter_svg` – SVG rendering  
+- `font_awesome_flutter` – Icons  
 
-suggestions_section.dart
-Displays dynamic phrase suggestions based on the current text input.
+---
 
-Shows default suggestions when the input is empty.
+### 🤝 Contributing
 
-Fetches context-aware suggestions using an OpenAI completion request when the input changes.
+1. **Fork** the repo  
+2. Create a **feature branch**  
+3. **Commit** your changes  
+4. **Open a Pull Request** with a clear description
 
-Presents suggestions as clickable buttons that can populate the text field.
+---
 
-top_bar.dart
-Provides the top navigation bar of the application.
+### 📄 License
 
-Contains the home button, paste, delete, clear, and send actions.
-
-Integrates the speaker (TTS) and voice input buttons.
-
-Interacts with Firebase Firestore to add tasks (e.g., sending messages).
-
-firestore_service.dart
-Handles Firestore operations such as:
-
-Adding, updating, and deleting tasks.
-
-Managing task completion status.
-
-Saving FCM tokens for push notifications.
-
-homepage.dart
-The main UI screen that brings together all the functionalities:
-
-Includes a side navigation bar for selecting different AAC boards (e.g., Food & Drink, Medication, Play, Personal Care, Import).
-
-Integrates the TopBar, SuggestionsSection, and OpenBoardAACViewer widgets.
-
-Manages text-to-speech using FlutterTTS and audio playback.
-
-Routes navigation and board selection based on user interaction.
-
-custom_keyboard_page.dart
-Provides an alternative custom keyboard interface.
-
-Displays a grid of keys (including alphanumeric and functional keys).
-
-Allows toggling of caps lock.
-
-Offers the option to switch to the system keyboard.
-
-Integrates dynamic suggestions and reuses the top bar for a consistent user experience.
-
-Usage
-Voice Input: Long press the microphone icon to record your voice. The recorded audio is sent to OpenAI Whisper and transcribed into text.
-
-AAC Board Navigation: Tap on any button on the AAC board to either append text to the input field or navigate to a sub-board.
-
-Text-to-Speech: Tap the speaker button to have the current text read aloud.
-
-Custom Keyboard: Access the custom keyboard page to manually input text with a dedicated layout.
-
-Task Management: Use the send button in the top bar to add your current text as a task in Firestore (requires user authentication).
-
-Dependencies
-Flutter – Framework for building cross-platform apps.
-
-Firebase Core, Auth, Firestore, Messaging – For backend services and real-time data management.
-
-OpenAI Dart API – For voice transcription and text-to-speech services.
-
-Record – Audio recording functionality.
-
-FlutterTTS – Text-to-speech functionality.
-
-JustAudio – Audio playback.
-
-Path Provider – To manage file paths.
-
-Flutter SVG – To render SVG images.
-
-Font Awesome Flutter – For additional icon support.
-
-Contributing
-Contributions are welcome! If you have suggestions, bug fixes, or improvements:
-
-Fork the repository.
-
-Create a feature branch.
-
-Commit your changes.
-
-Open a pull request with a detailed description of your changes.
-
-License
-[Include your project’s license information here.]
+Include your license here (e.g., MIT, Apache 2.0, etc.)
