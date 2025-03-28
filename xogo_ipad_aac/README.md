@@ -21,7 +21,7 @@ An **iPad application** designed as an **Augmentative and Alternative Communicat
 #### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/yourusername/xogo-ipad-aac.git
+git clone https://github.com/abilityfoundry/xogo_ipad_aac.git
 cd xogo-ipad-aac
 ```
 
