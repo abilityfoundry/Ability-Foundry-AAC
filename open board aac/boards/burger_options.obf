@@ -1,0 +1,43 @@
+{
+    "format": "open-board-0.1",
+    "id": "burger_options_board",
+    "locale": "en",
+    "name": "Burger Options",
+    "buttons": [
+      {
+        "id": "button_cheeseburger",
+        "label": "Cheese Burger",
+        "load_board": {
+          "id": "cheeseburger_addons_board",
+          "name": "Cheese Burger Add-ons",
+          "path": "boards/cheeseburger_addons.json"
+        }
+      },
+      {
+        "id": "button_baconburger",
+        "label": "Bacon Burger",
+        "load_board": {
+          "id": "baconburger_addons_board",
+          "name": "Bacon Burger Add-ons",
+          "path": "boards/baconburger_addons.json"
+        }
+      },
+      {
+        "id": "button_chickensandwich",
+        "label": "Chicken Sandwich",
+        "load_board": {
+          "id": "chickensandwich_addons_board",
+          "name": "Chicken Sandwich Add-ons",
+          "path": "boards/chickensandwich_addons.json"
+        }
+      }
+    ],
+    "grid": {
+      "rows": 1,
+      "columns": 3,
+      "order": [
+        ["button_cheeseburger", "button_baconburger", "button_chickensandwich"]
+      ]
+    }
+  }
+  

@@ -1,0 +1,19 @@
+{
+    "format": "open-board-0.1",
+    "root": "main_menu.obf",
+    "paths": {
+      "images": {
+        "pot-food": "images/pot-food.svg",
+        "gamepad-modern": "images/gamepad-modern.svg",
+        "music" : "images/music.svg"
+      },
+      "sounds": {
+      },
+      "boards": {
+        "main_menu": "main_menu.obf",
+        "food_drinks": "food_drinks.obf",
+        "burger_options": "burger_options.obf",
+        "cheeseburger_addons" : "cheeseburger_addons.obf"
+      }
+    }
+  }

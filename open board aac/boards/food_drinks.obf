@@ -1,0 +1,109 @@
+{
+  "format": "open-board-0.1",
+  "id": "food_drinks_board",
+  "locale": "en",
+  "name": "Food & Drinks",
+  "buttons": [
+    {
+      "id": "milk",
+      "label": "Milk",
+      "image_id": "glass"
+    },
+    {
+      "id": "bread",
+      "label": "Bread",
+      "image_id": "bread-loaf"
+    },
+    {
+      "id": "coffee",
+      "label": "Coffee",
+      "image_id": "coffee-pot"
+    },
+    {
+      "id": "chips",
+      "label": "Chips",
+      "image_id": "cookie-bite"
+    },
+    {
+      "id": "tea",
+      "label": "Tea",
+      "image_id": "mug-tea"
+    },
+    {
+      "id": "soda",
+      "label": "Soda",
+      "image_id": "cup-straw"
+    },
+    {
+      "id": "snack",
+      "label": "Snack",
+      "image_id": "cookie-bite"
+    },
+    {
+      "id": "pizza",
+      "label": "Pizza",
+      "image_id": "pizza-slice"
+    },
+    {
+      "id": "water",
+      "label": "Water",
+      "image_id": "glass-water-droplet"
+    }
+  ],
+  "grid": {
+    "rows": 3,
+    "columns": 3,
+    "order": [
+      ["milk", "bread", "coffee"],
+      ["chips", "tea", "soda"],
+      ["snack", "pizza", "water"]
+    ]
+  },
+  "images": [
+    {
+      "id": "pot-food",
+      "content_type": "image/png",
+      "path": "images/pot-food.png"
+    },
+    {
+      "id": "coffee-pot",
+      "content_type": "image/svg",
+      "path": "images/coffee-pot.svg"
+    },
+    {
+      "id": "cookie-bite",
+      "content_type": "image/svg",
+      "path": "images/cookie-bite.svg"
+    },
+    {
+      "id": "glass",
+      "content_type": "image/svg",
+      "path": "images/glass.svg"
+    },
+    {
+      "id": "glass-water-droplet",
+      "content_type": "image/svg",
+      "path": "images/glass-water-droplet.svg"
+    },
+    {
+      "id": "pizza-slice",
+      "content_type": "image/svg",
+      "path": "images/pizza-slice.svg"
+    },
+    {
+      "id": "mug-tea",
+      "content_type": "image/svg",
+      "path": "images/mug-tea.svg"
+    },
+    {
+      "id": "cup-straw",
+      "content_type": "image/svg",
+      "path": "images/cup-straw.svg"
+    },
+    {
+      "id": "bread-loaf",
+      "content_type": "image/svg",
+      "path": "images/bread-loaf.svg"
+    }
+  ]
+}

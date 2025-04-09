@@ -1,0 +1,41 @@
+{
+    "format": "open-board-0.1",
+    "id": "cheeseburger_addons_board",
+    "locale": "en",
+    "name": "Cheese Burger Add-ons",
+    "buttons": [
+      {
+        "id": "addon_cheese",
+        "label": "Cheese",
+        "action": ":ext_select_addon",
+        "vocalization": "Cheese"
+      },
+      {
+        "id": "addon_egg",
+        "label": "Egg",
+        "action": ":ext_select_addon",
+        "vocalization": "Egg"
+      },
+      {
+        "id": "addon_pickles",
+        "label": "Pickles",
+        "action": ":ext_select_addon",
+        "vocalization": "Pickles"
+      },
+      {
+        "id": "button_done",
+        "label": "Done",
+        "action": ":ext_finalize_order",
+        "vocalization": "Order placed"
+      }
+    ],
+    "grid": {
+      "rows": 2,
+      "columns": 2,
+      "order": [
+        ["addon_cheese", "addon_egg"],
+        ["addon_pickles", "button_done"]
+      ]
+    }
+  }
+  
