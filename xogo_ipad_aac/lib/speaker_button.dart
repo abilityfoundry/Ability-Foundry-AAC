@@ -23,25 +23,20 @@ class _SpeakerButtonState extends State<SpeakerButton>
   @override
   void initState() {
     super.initState();
-    // Set a duration that suits your desired animation speed.
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 500),
     );
-    // If initially speaking, move the animation to the “playing” state.
-    if (widget.isSpeaking) {
-      _controller.forward();
-    }
+    if (widget.isSpeaking) _controller.forward();
   }
 
   @override
   void didUpdateWidget(covariant SpeakerButton oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // When switching between speaking and not speaking,
-    // animate the icon forward or in reverse.
     if (widget.isSpeaking && !_controller.isAnimating) {
       _controller.forward();
-    } else if (!widget.isSpeaking && _controller.status == AnimationStatus.completed) {
+    } else if (!widget.isSpeaking &&
+        _controller.status == AnimationStatus.completed) {
       _controller.reverse();
     }
   }
@@ -54,14 +49,31 @@ class _SpeakerButtonState extends State<SpeakerButton>
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      iconSize: widget.iconSize,
-      // Disable tapping when sound is playing.
-      onPressed: widget.isSpeaking ? null : widget.onPressed,
-      icon: AnimatedIcon(
-        icon: AnimatedIcons.play_pause, // Choose an appropriate icon.
-        progress: _controller,
-        color: Colors.white,
+    // Total touch target = iconSize + 16px padding
+    final double totalSize = widget.iconSize + 16;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        splashColor: Colors.white24,
+        highlightColor: Colors.white10,
+        onTap: widget.isSpeaking ? null : widget.onPressed,
+        child: Container(
+          width: totalSize,
+          height: totalSize,
+          alignment: Alignment.center,
+          child: IconTheme(
+            data: IconThemeData(
+              size: widget.iconSize,
+              color: Colors.white,
+            ),
+            child: AnimatedIcon(
+              icon: AnimatedIcons.play_pause,
+              progress: _controller,
+            ),
+          ),
+        ),
       ),
     );
   }

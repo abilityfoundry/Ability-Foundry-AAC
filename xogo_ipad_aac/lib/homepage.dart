@@ -7,6 +7,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart'; // <-- Import
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:xogo_ipad_aac/aac/import_board.dart';
 import 'package:xogo_ipad_aac/aac/open_board_aac_viewer.dart';
 import 'package:xogo_ipad_aac/keyboard_page/custom_keyboard_page.dart';
 import 'package:xogo_ipad_aac/login_window.dart';
@@ -25,6 +26,11 @@ class _HomePageState extends State<HomePage> {
   final FocusNode _focusNode = FocusNode();
   final FlutterTts flutterTts = FlutterTts();
 
+  String _selectedBoardPath = 'assets/boards/food_drinks.obf';
+  String _selectedFolderPath = 'assets/boards';
+  String? _selectedNavLabel = 'Food & Drink';
+  BoardImportResult? _lastImport;
+
   bool _isSpeaking = false; // Track if TTS is playing
 
   // Default suggestions list
@@ -36,9 +42,6 @@ class _HomePageState extends State<HomePage> {
     "No"
   ];
 
-  // Currently selected board path (default board)
-  String _selectedBoardPath = 'assets/boards/food_drinks.obf';
-
   // Navigation labels mapped to .obf paths
   final Map<String, String> _boardPaths = {
     'Food & Drink': 'assets/boards/food_drinks.obf',
@@ -49,7 +52,6 @@ class _HomePageState extends State<HomePage> {
   };
 
   // Track selected navigation label for highlighting
-  String? _selectedNavLabel = 'Food & Drink';
 
   // Persist the selected text color; default is black.
   Color _selectedTextColor = Colors.black;
@@ -75,7 +77,7 @@ class _HomePageState extends State<HomePage> {
       print("TTS Error: $msg");
     });
 
-     // Update TTS event handlers to track state
+    // Update TTS event handlers to track state
     flutterTts.setStartHandler(() {
       setState(() {
         _isSpeaking = true;
@@ -238,12 +240,46 @@ class _HomePageState extends State<HomePage> {
 
   // Called when a nav button is tapped. Sets the selected board.
   void _onNavTap(String label) {
-    final path = _boardPaths[label];
-    print("Tapping on $label => board path: $path");
+    if (label == '+') {
+      // actual import: pick & unzip
+      BoardImporter.importBoard(context).then((result) {
+        if (result != null) {
+          setState(() {
+            _lastImport = result;
+            _selectedNavLabel = 'Import';
+            // Optionally immediately display it:
+            _selectedFolderPath = result.folderPath;
+            _selectedBoardPath = result.obfPath;
+          });
+          debugPrint('✅ Imported & loaded: ${result.obfPath}');
+        }
+      });
+      return;
+    }
+
+    if (label == 'Import') {
+      // display current imported board
+      if (_lastImport != null) {
+        setState(() {
+          _selectedNavLabel = 'Import';
+          _selectedFolderPath = _lastImport!.folderPath;
+          _selectedBoardPath = _lastImport!.obfPath;
+        });
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('No board imported yet. Tap "+" to import.')));
+      }
+      return;
+    }
+
+    // existing cases:
+    final path = _boardPaths[label]!;
     setState(() {
       _selectedNavLabel = label;
-      _selectedBoardPath = path ?? 'assets/boards/main_menu.obf';
+      _selectedBoardPath = path;
+      _selectedFolderPath = 'assets/boards';
     });
+    debugPrint('Tapping on $label → $path');
   }
 
   @override
@@ -284,14 +320,15 @@ class _HomePageState extends State<HomePage> {
                           color: Colors.black54,
                           borderRadius: BorderRadius.circular(15),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                        child: ListView(
+                           physics: const BouncingScrollPhysics(),
                           children: [
                             _navButton("Food & Drink"),
                             _navButton("Medication"),
                             _navButton("Play"),
                             _navButton("Personal Care"),
-                            _navButton("Import"),
+                            _navButton("+"), // **new import trigger**
+                            _navButton("Import"), // **show imported board**
                             const Spacer(),
                             Padding(
                               padding: const EdgeInsets.all(3.0),
@@ -381,7 +418,7 @@ class _HomePageState extends State<HomePage> {
                             child: OpenBoardAACViewer(
                               key: ValueKey(_selectedBoardPath),
                               obfPath: _selectedBoardPath,
-                              folderPath: 'assets/boards',
+                              folderPath: _selectedFolderPath,
                               onButtonNoLoadBoard: (String label) {
                                 setState(() {
                                   _controller.text +=

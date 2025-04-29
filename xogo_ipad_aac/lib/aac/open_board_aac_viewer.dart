@@ -1,20 +1,22 @@
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:xogo_ipad_aac/aac/open_board_models.dart';
+import 'package:auto_size_text/auto_size_text.dart'; // optional
 
 Color parseCssColor(String? css) {
   if (css == null || css.isEmpty) {
-    return const Color(0xFF574CD5); // fallback
+    return const Color(0xFF574CD5);
   }
   final pattern = RegExp(r'(rgb|rgba)\((.*?)\)');
   final match = pattern.firstMatch(css.replaceAll(' ', ''));
-  if (match == null) {
-    return const Color(0xFF574CD5);
-  }
+  if (match == null) return const Color(0xFF574CD5);
+
   final type = match.group(1);
   final params = match.group(2);
   if (params == null) return const Color(0xFF574CD5);
+
   final parts = params.split(',');
   if (type == 'rgb' && parts.length == 3) {
     final r = int.tryParse(parts[0]) ?? 128;
@@ -29,14 +31,14 @@ Color parseCssColor(String? css) {
     final a = (alphaDouble * 255).clamp(0, 255).toInt();
     return Color.fromARGB(a, r, g, b);
   }
-  return const Color(0xFF574CD5); // fallback
+
+  return const Color(0xFF574CD5);
 }
 
 class OpenBoardAACViewer extends StatefulWidget {
   final String obfPath;
   final String folderPath;
   final void Function(String label) onButtonNoLoadBoard;
-  // New parameters to control text color
   final Color textColor;
   final void Function(Color) onTextColorChanged;
 
@@ -71,11 +73,9 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
       _isLoading = true;
       _error = null;
     });
-
     try {
       final jsonStr = await DefaultAssetBundle.of(context).loadString(path);
       final data = json.decode(jsonStr) as Map<String, dynamic>;
-      print("Loaded data from $path => $data");
       final board = OpenBoard.fromJson(data);
       setState(() {
         _board = board;
@@ -90,56 +90,51 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
   }
 
   void _openSubBoard(String subPath) {
-    final newBoardPath = '${widget.folderPath}/$subPath';
-    _boardStack.add(newBoardPath);
-    _loadBoard(newBoardPath);
+    final newPath = '${widget.folderPath}/$subPath';
+    _boardStack.add(newPath);
+    _loadBoard(newPath);
   }
 
   void _goParent() {
     if (_boardStack.length > 1) {
       _boardStack.removeLast();
-      final parentPath = _boardStack.last;
-      _loadBoard(parentPath);
+      _loadBoard(_boardStack.last);
     }
   }
 
   void _goRoot() {
     if (_boardStack.isNotEmpty) {
-      final rootPath = _boardStack.first;
-      _boardStack = [rootPath];
-      _loadBoard(rootPath);
+      final root = _boardStack.first;
+      _boardStack = [root];
+      _loadBoard(root);
     }
   }
 
   Future<void> _chooseTextColor() async {
-    final colorChoices = {
+    final choices = {
       'Black': Colors.black,
       'White': Colors.white,
       'Red': Colors.red,
       'Blue': Colors.blue,
       'Green': Colors.green,
     };
-
     final chosen = await showDialog<Color>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text("Choose Text Color"),
+        title: const Text('Choose Text Color'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
-          children: colorChoices.entries.map((entry) {
+          children: choices.entries.map((e) {
             return ListTile(
-              leading: CircleAvatar(backgroundColor: entry.value),
-              title: Text(entry.key),
-              onTap: () => Navigator.pop(ctx, entry.value),
+              leading: CircleAvatar(backgroundColor: e.value),
+              title: Text(e.key),
+              onTap: () => Navigator.pop(ctx, e.value),
             );
           }).toList(),
         ),
       ),
     );
-
-    if (chosen != null) {
-      widget.onTextColorChanged(chosen);
-    }
+    if (chosen != null) widget.onTextColorChanged(chosen);
   }
 
   @override
@@ -148,52 +143,48 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
       return const Center(child: CircularProgressIndicator());
     }
     if (_error != null) {
-      return Center(
-        child: Text(
-          _error!,
-          style: const TextStyle(color: Colors.red),
-        ),
-      );
+      return Center(child: Text(_error!, style: const TextStyle(color: Colors.red)));
     }
     if (_board == null) {
-      return const Center(child: Text("No board found."));
+      return const Center(child: Text('No board found.'));
     }
 
     final board = _board!;
+    final cols = board.grid.columns.toInt();
+    final rows = board.grid.rows.toInt();
+
     return Column(
       children: [
-        // Top row with Parent, Root, Board Name and Color button.
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           color: Colors.black26,
           child: Row(
             children: [
-              if (_boardStack.length > 1)
+              if (_boardStack.length > 1) ...[
                 ElevatedButton(
                   onPressed: _goParent,
                   style: ElevatedButton.styleFrom(
                     foregroundColor: Colors.white,
                     backgroundColor: const Color(0xFF574CD5),
                   ),
-                  child: const Text("<"),
+                  child: const Text('<'),
                 ),
-              const SizedBox(width: 8),
-              if (_boardStack.length > 1)
+                const SizedBox(width: 8),
                 ElevatedButton(
                   onPressed: _goRoot,
                   style: ElevatedButton.styleFrom(
                     foregroundColor: Colors.white,
                     backgroundColor: const Color(0xFF574CD5),
                   ),
-                  child: const Text("<<"),
+                  child: const Text('<<'),
                 ),
+              ],
               const SizedBox(width: 16),
               Text(
                 board.name,
                 style: const TextStyle(fontSize: 24, color: Colors.white),
               ),
               const Spacer(),
-              // Color selection button with color dot
               ElevatedButton(
                 onPressed: _chooseTextColor,
                 style: ElevatedButton.styleFrom(
@@ -203,7 +194,7 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text("Color"),
+                    const Text('Color'),
                     const SizedBox(width: 4),
                     Container(
                       width: 16,
@@ -220,19 +211,17 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
           ),
         ),
         const SizedBox(height: 8),
-        // The board content
         Expanded(
           child: GridView.builder(
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: board.grid.columns,
+              crossAxisCount: cols,
               childAspectRatio: 1.0,
             ),
-            itemCount: board.grid.rows * board.grid.columns,
+            itemCount: rows * cols,
             itemBuilder: (context, index) {
-              final row = index ~/ board.grid.columns;
-              final col = index % board.grid.columns;
+              final row = index ~/ cols;
+              final col = index % cols;
               final btnId = board.grid.order[row][col];
-
               if (btnId == null) {
                 return Container(
                   margin: const EdgeInsets.all(2),
@@ -244,9 +233,8 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
                 (b) => b.id == btnId,
                 orElse: () => OpenBoardButton(id: '???', label: '???'),
               );
-
               final bgColor = parseCssColor(btn.backgroundColorString);
-              final img = (btn.imageId != null)
+              final img = btn.imageId != null
                   ? board.images.firstWhere(
                       (i) => i.id == btn.imageId,
                       orElse: () => OpenBoardImage(id: '???'),
@@ -255,7 +243,7 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
 
               return GestureDetector(
                 onTap: () {
-                  if (btn.loadBoard != null && btn.loadBoard!.path != null) {
+                  if (btn.loadBoard?.path != null) {
                     _openSubBoard(btn.loadBoard!.path!);
                   } else {
                     widget.onButtonNoLoadBoard(btn.label);
@@ -264,44 +252,68 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
                 child: Card(
                   color: bgColor,
                   margin: const EdgeInsets.all(4),
-                  child: Stack(
-                    children: [
-                      Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            _buildImageWidget(img),
-                            const SizedBox(height: 8),
-                            Text(
-                              btn.label,
-                              style: TextStyle(
-                                color: widget.textColor,
-                                fontSize: 25,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (btn.loadBoard != null)
-                        Positioned(
-                          top: 2,
-                          right: 2,
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: Colors.red,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Text(
-                              '+',
-                              style:
-                                  TextStyle(color: Colors.white, fontSize: 16),
+                  child: LayoutBuilder(
+                    builder: (ctx, constraints) {
+                      final w = constraints.maxWidth;
+                      final h = constraints.maxHeight;
+
+                      // calculate sizes with max clamps
+                      final rawImageSize = min(w, h) * 0.6;
+                      const maxImageSize = 120.0;
+                      final imageSize = min(rawImageSize, maxImageSize);
+
+                      final remHeight = h - imageSize - 8;
+                      final rawFontSize = remHeight * 0.5;
+                      const maxFontSize = 24.0;
+                      final fontSize = min(rawFontSize, maxFontSize);
+
+                      return Stack(
+                        children: [
+                          Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  width: imageSize,
+                                  height: imageSize,
+                                  child: _buildImageWidget(img),
+                                ),
+                                const SizedBox(height: 8),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    btn.label,
+                                    style: TextStyle(
+                                      color: widget.textColor,
+                                      fontSize: fontSize,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ),
-                    ],
+                          if (btn.loadBoard != null)
+                            Positioned(
+                              top: 2,
+                              right: 2,
+                              child: Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  color: Colors.red,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Text(
+                                  '+',
+                                  style: TextStyle(color: Colors.white, fontSize: 16),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               );
@@ -314,67 +326,29 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
 
   Widget _buildImageWidget(OpenBoardImage? img) {
     if (img == null) {
-      return const Icon(
-        Icons.image_not_supported,
-        size: 50,
-        color: Colors.white,
+      return const Center(
+        child: Icon(Icons.image_not_supported, size: 40, color: Colors.white),
       );
     }
 
-    if (img.path != null && img.path!.isNotEmpty) {
-      final isSvg = img.path!.toLowerCase().endsWith('.svg') ||
-          (img.contentType?.contains('svg') ?? false);
-      if (isSvg) {
-        final svgPath = '${widget.folderPath}/${img.path}';
-        return SvgPicture.asset(
-          svgPath,
-          width: 60,
-          height: 60,
-          placeholderBuilder: (ctx) => const Icon(
-            Icons.broken_image,
-            color: Colors.white,
-          ),
-        );
-      } else {
-        final rasterPath = '${widget.folderPath}/${img.path}';
-        return Image.asset(
-          rasterPath,
-          width: 60,
-          height: 60,
-          errorBuilder: (ctx, obj, stack) =>
-              const Icon(Icons.broken_image, color: Colors.white),
-        );
-      }
-    }
+    final isSvg = (img.path?.toLowerCase().endsWith('.svg') ?? false) ||
+        (img.contentType?.contains('svg') ?? false);
+    final src = (img.path != null && img.path!.isNotEmpty)
+        ? '${widget.folderPath}/${img.path}'
+        : img.url!;
 
-    if (img.url != null && img.url!.isNotEmpty) {
-      final isSvgUrl = img.url!.toLowerCase().endsWith('.svg') ||
-          (img.contentType?.contains('svg') ?? false);
-      if (isSvgUrl) {
-        return SvgPicture.network(
-          img.url!,
-          width: 60,
-          height: 60,
-          placeholderBuilder: (ctx) => const Icon(
-            Icons.broken_image,
-            color: Colors.white,
-          ),
-        );
-      } else {
-        return Image.network(
-          img.url!,
-          width: 60,
-          height: 60,
-          errorBuilder: (ctx, obj, stack) =>
-              const Icon(Icons.broken_image, color: Colors.white),
-        );
-      }
-    }
+    final picture = isSvg
+        ? SvgPicture.asset(
+            src,
+            fit: BoxFit.contain,
+            alignment: Alignment.center,
+          )
+        : Image.asset(
+            src,
+            fit: BoxFit.contain,
+            alignment: Alignment.center,
+          );
 
-    return const Icon(
-      Icons.image_not_supported,
-      size: 50,
-      color: Colors.white,
-    );
+    return Center(child: picture);
   }
 }
