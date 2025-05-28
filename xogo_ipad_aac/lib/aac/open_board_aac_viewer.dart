@@ -185,28 +185,28 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
                 style: const TextStyle(fontSize: 24, color: Colors.white),
               ),
               const Spacer(),
-              ElevatedButton(
-                onPressed: _chooseTextColor,
-                style: ElevatedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  backgroundColor: const Color(0xFF574CD5),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text('Color'),
-                    const SizedBox(width: 4),
-                    Container(
-                      width: 16,
-                      height: 16,
-                      decoration: BoxDecoration(
-                        color: widget.textColor,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              // ElevatedButton(
+              //   onPressed: _chooseTextColor,
+              //   style: ElevatedButton.styleFrom(
+              //     foregroundColor: Colors.white,
+              //     backgroundColor: const Color(0xFF574CD5),
+              //   ),
+              //   child: Row(
+              //     mainAxisSize: MainAxisSize.min,
+              //     children: [
+              //       const Text('Color'),
+              //       const SizedBox(width: 4),
+              //       Container(
+              //         width: 16,
+              //         height: 16,
+              //         decoration: BoxDecoration(
+              //           color: widget.textColor,
+              //           shape: BoxShape.circle,
+              //         ),
+              //       ),
+              //     ],
+              //   ),
+              // ),
             ],
           ),
         ),

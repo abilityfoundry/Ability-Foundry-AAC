@@ -1,16 +1,20 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:dart_openai/dart_openai.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart'; // <-- Import
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
+
 import 'package:xogo_ipad_aac/aac/import_board.dart';
 import 'package:xogo_ipad_aac/aac/open_board_aac_viewer.dart';
+import 'package:xogo_ipad_aac/edit_mode_sheet.dart';
 import 'package:xogo_ipad_aac/keyboard_page/custom_keyboard_page.dart';
 import 'package:xogo_ipad_aac/login_window.dart';
+import 'package:xogo_ipad_aac/settings_button.dart';
 import 'package:xogo_ipad_aac/suggestions_section.dart';
 import 'top_bar.dart';
 
@@ -22,19 +26,26 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final TextEditingController _controller = TextEditingController();
-  final FocusNode _focusNode = FocusNode();
-  final FlutterTts flutterTts = FlutterTts();
+  // text + TTS
+  final _controller = TextEditingController();
+  final _focusNode = FocusNode();
+  final _flutterTts = FlutterTts();
+  bool _isSpeaking = false;
 
+  // board selection
   String _selectedBoardPath = 'assets/boards/food_drinks.obf';
   String _selectedFolderPath = 'assets/boards';
   String? _selectedNavLabel = 'Food & Drink';
   BoardImportResult? _lastImport;
 
-  bool _isSpeaking = false; // Track if TTS is playing
+  // edit-mode flag (you can still use this for future UI)
+  bool _isEditMode = false;
 
-  // Default suggestions list
-  final List<String> defaultSuggestions = [
+  // text‐color picked via settings
+  Color _selectedTextColor = Colors.white;
+
+  // suggestions
+  final defaultSuggestions = [
     "I'm hungry",
     "I'm thirsty",
     "I want to take a break",
@@ -42,76 +53,39 @@ class _HomePageState extends State<HomePage> {
     "No"
   ];
 
-  // Navigation labels mapped to .obf paths
   final Map<String, String> _boardPaths = {
     'Food & Drink': 'assets/boards/food_drinks.obf',
     'Medication': 'assets/boards/medication.obf',
     'Play': 'assets/boards/play.obf',
     'Personal Care': 'assets/boards/personal_care.obf',
-    'Import': 'assets/boards/import.obf',
+    'Imported': 'assets/boards/import.obf',
   };
-
-  // Track selected navigation label for highlighting
-
-  // Persist the selected text color; default is black.
-  Color _selectedTextColor = Colors.black;
 
   @override
   void initState() {
     super.initState();
-    _initializeTts();
+    _initTts();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       FocusScope.of(context).requestFocus(_focusNode);
     });
   }
 
-  Future<void> _initializeTts() async {
-    await flutterTts.setLanguage("en-US");
-    await flutterTts.setSpeechRate(0.5);
-    await flutterTts.setVolume(1.0);
-    await flutterTts.setPitch(1.0);
-    await flutterTts.awaitSpeakCompletion(true);
-    flutterTts.setStartHandler(() {});
-    flutterTts.setCompletionHandler(() {});
-    flutterTts.setErrorHandler((msg) {
-      print("TTS Error: $msg");
-    });
+  Future<void> _initTts() async {
+    await _flutterTts.setLanguage("en-US");
+    await _flutterTts.setSpeechRate(0.5);
+    await _flutterTts.setVolume(1.0);
+    await _flutterTts.setPitch(1.0);
+    await _flutterTts.awaitSpeakCompletion(true);
 
-    // Update TTS event handlers to track state
-    flutterTts.setStartHandler(() {
-      setState(() {
-        _isSpeaking = true;
-      });
-    });
-    flutterTts.setCompletionHandler(() {
-      setState(() {
-        _isSpeaking = false;
-      });
-    });
-    flutterTts.setErrorHandler((msg) {
-      print("TTS Error: $msg");
-      setState(() {
-        _isSpeaking = false;
-      });
-    });
+    _flutterTts.setStartHandler(() => setState(() => _isSpeaking = true));
+    _flutterTts.setCompletionHandler(() => setState(() => _isSpeaking = false));
+    _flutterTts.setErrorHandler((_) => setState(() => _isSpeaking = false));
   }
 
   Future<void> _speakText() async {
-    final currentText = _controller.text;
-    print("Speaking: $currentText");
-    if (currentText.isNotEmpty && !_isSpeaking) {
-      // Start speaking; _isSpeaking will be set in the start handler
-      var result = await flutterTts.speak(currentText);
-      if (result == 1) {
-        print("TTS started successfully.");
-      } else {
-        print("TTS failed to start.");
-        setState(() {
-          _isSpeaking = false;
-        });
-      }
-    } else {
-      print("No text to speak or already speaking.");
+    final txt = _controller.text;
+    if (txt.isNotEmpty && !_isSpeaking) {
+      await _flutterTts.speak(txt);
     }
   }
 
@@ -174,7 +148,7 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  void _clearAllCharacters() {
+  void _clearAll() {
     _controller.clear();
   }
 
@@ -199,11 +173,11 @@ class _HomePageState extends State<HomePage> {
           return CustomKeyboardPage(
             controller: _controller,
             focusNode: _focusNode,
-            flutterTts: flutterTts,
+            flutterTts: _flutterTts,
             speakText: _speakText,
             speakTextOpenAI: _speakTextOpenAI,
             deleteOneChar: _deleteOneCharacter,
-            clearAllChars: _clearAllCharacters,
+            clearAllChars: _clearAll,
             pasteFromClipboard: _pasteFromClipboard,
             onHome: () {
               Navigator.popUntil(context, (route) => route.isFirst);
@@ -215,12 +189,83 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // Home button callback (reset state if needed)
-  void _goHome() {
-    // Already on home. Optionally reset state.
+  void _importNewBoard() {
+    BoardImporter.importBoard(context).then((res) {
+      if (res != null) {
+        setState(() {
+          _lastImport = res;
+          _selectedNavLabel = 'Imported';
+          _selectedFolderPath = res.folderPath;
+          _selectedBoardPath = res.obfPath;
+        });
+      }
+    });
   }
 
-  // Return a FontAwesome icon based on label
+void _toggleEditMode() {
+  showGeneralDialog(
+    context: context,
+    barrierColor: Colors.black54,
+    transitionDuration: const Duration(milliseconds: 200),
+    pageBuilder: (context, anim1, anim2) {
+      final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+      return AnimatedPadding(
+        padding: EdgeInsets.only(bottom: bottomInset),
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeOut,
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: FractionallySizedBox(
+            widthFactor: 1.0,     // full screen width
+            heightFactor: 0.6,    // 60% of screen height
+            child: Material(
+              color: Colors.transparent,
+              child: EditModeSheet(
+                initialName: 'Meals',
+                initialIconPath: 'assets/svgs/brands/apple.svg',
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+
+
+
+
+
+  Future<void> _chooseTextColor() async {
+    final choices = {
+      'Black': Colors.black,
+      'White': Colors.white,
+      'Red': Colors.red,
+      'Blue': Colors.blue,
+      'Green': Colors.green,
+    };
+    final chosen = await showDialog<Color>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Choose Text Color'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: choices.entries.map((e) {
+            return ListTile(
+              leading: CircleAvatar(backgroundColor: e.value),
+              title: Text(e.key),
+              onTap: () => Navigator.pop(ctx, e.value),
+            );
+          }).toList(),
+        ),
+      ),
+    );
+    if (chosen != null) {
+      setState(() => _selectedTextColor = chosen);
+    }
+  }
+
   IconData _getIconForLabel(String label) {
     switch (label) {
       case 'Food & Drink':
@@ -231,55 +276,36 @@ class _HomePageState extends State<HomePage> {
         return FontAwesomeIcons.gamepad;
       case 'Personal Care':
         return FontAwesomeIcons.shower;
-      case 'Import':
+      case 'Imported':
         return FontAwesomeIcons.fileImport;
       default:
-        return Icons.circle; // fallback if label not found
+        return Icons.circle;
     }
   }
 
-  // Called when a nav button is tapped. Sets the selected board.
   void _onNavTap(String label) {
-    if (label == '+') {
-      // actual import: pick & unzip
-      BoardImporter.importBoard(context).then((result) {
-        if (result != null) {
-          setState(() {
-            _lastImport = result;
-            _selectedNavLabel = 'Import';
-            // Optionally immediately display it:
-            _selectedFolderPath = result.folderPath;
-            _selectedBoardPath = result.obfPath;
-          });
-          debugPrint('✅ Imported & loaded: ${result.obfPath}');
-        }
-      });
-      return;
-    }
-
-    if (label == 'Import') {
-      // display current imported board
+    if (label == 'Imported') {
       if (_lastImport != null) {
         setState(() {
-          _selectedNavLabel = 'Import';
+          _selectedNavLabel = 'Imported';
           _selectedFolderPath = _lastImport!.folderPath;
           _selectedBoardPath = _lastImport!.obfPath;
         });
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('No board imported yet. Tap "+" to import.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No board imported yet. Use Settings → Import.'),
+          ),
+        );
       }
       return;
     }
-
-    // existing cases:
     final path = _boardPaths[label]!;
     setState(() {
       _selectedNavLabel = label;
-      _selectedBoardPath = path;
       _selectedFolderPath = 'assets/boards';
+      _selectedBoardPath = path;
     });
-    debugPrint('Tapping on $label → $path');
   }
 
   @override
@@ -289,6 +315,7 @@ class _HomePageState extends State<HomePage> {
       body: SafeArea(
         child: Column(
           children: [
+            // Top bar…
             Padding(
               padding: const EdgeInsets.all(8.0),
               child: TopBar(
@@ -297,144 +324,144 @@ class _HomePageState extends State<HomePage> {
                 onSpeak: _speakText,
                 onSpeakOpenAI: _speakTextOpenAI,
                 onDeleteOneChar: _deleteOneCharacter,
-                onClearAll: _clearAllCharacters,
+                onClearAll: _clearAll,
                 onPaste: _pasteFromClipboard,
-                onHome: _goHome,
+                onHome: () => {},
                 isSpeaking: _isSpeaking,
               ),
             ),
             const SizedBox(height: 12),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.all(15.0),
+                padding: const EdgeInsets.symmetric(horizontal: 15.0),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Left navigation bar...
-                    Padding(
-                      padding: const EdgeInsets.only(right: 12.0),
-                      child: Container(
-                        width: 200,
-                        padding: const EdgeInsets.all(8.0),
-                        decoration: BoxDecoration(
-                          color: Colors.black54,
-                          borderRadius: BorderRadius.circular(15),
-                        ),
-                        child: ListView(
-                           physics: const BouncingScrollPhysics(),
-                          children: [
-                            _navButton("Food & Drink"),
-                            _navButton("Medication"),
-                            _navButton("Play"),
-                            _navButton("Personal Care"),
-                            _navButton("+"), // **new import trigger**
-                            _navButton("Import"), // **show imported board**
-                            const Spacer(),
-                            Padding(
-                              padding: const EdgeInsets.all(3.0),
-                              child: SizedBox(
-                                width: double.infinity,
-                                child: ElevatedButton(
-                                  style: ElevatedButton.styleFrom(
-                                    foregroundColor: Colors.white,
-                                    backgroundColor: const Color(0xFF574CD5),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 20),
+                    // ← Left nav
+                    Container(
+                      width: 200,
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: ListView(
+                              physics: const BouncingScrollPhysics(),
+                              children: [
+                                _navButton("Food & Drink"),
+                                _navButton("Medication"),
+                                _navButton("Play"),
+                                _navButton("Personal Care"),
+                                SettingsButton(
+                                  onImport: _importNewBoard,
+                                  onToggleEditMode: _toggleEditMode,
+                                  onTextColor: _chooseTextColor,
+                                ),
+                                _navButton("Imported"),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          // Account
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 3, vertical: 4),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  foregroundColor: Colors.white,
+                                  backgroundColor: const Color(0xFF574CD5),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
-                                  onPressed: () {
-                                    showDialog(
-                                      context: context,
-                                      builder: (context) => const AlertDialog(
-                                        backgroundColor: Colors.black87,
-                                        content: LoginWindow(),
-                                      ),
-                                    );
-                                  },
-                                  child: const Text(
-                                    "Account",
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 20),
+                                ),
+                                onPressed: () => showDialog(
+                                  context: context,
+                                  builder: (_) => const AlertDialog(
+                                    backgroundColor: Colors.black87,
+                                    content: LoginWindow(),
+                                  ),
+                                ),
+                                child: const Text(
+                                  "Account",
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
                                       fontSize: 25,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
+                                      fontWeight: FontWeight.bold),
                                 ),
                               ),
                             ),
-                            const Spacer(),
-                            Padding(
-                              padding: const EdgeInsets.all(3.0),
-                              child: SizedBox(
-                                width: double.infinity,
-                                child: ElevatedButton(
-                                  style: ElevatedButton.styleFrom(
-                                    foregroundColor: Colors.white,
-                                    backgroundColor: Colors.green,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 20),
+                          ),
+                          // Keyboard
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 3, vertical: 4),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  foregroundColor: Colors.white,
+                                  backgroundColor: Colors.green,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
-                                  onPressed: _openKeyboardPage,
-                                  child: const Text(
-                                    "Keyboard",
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 20),
+                                ),
+                                onPressed: _openKeyboardPage,
+                                child: const Text(
+                                  "Keyboard",
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
                                       fontSize: 25,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
+                                      fontWeight: FontWeight.bold),
                                 ),
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 12.0),
-                    // Right column: SuggestionsSection and OpenBoardAACViewer.
+                    const SizedBox(width: 12),
+                    // → Right side: suggestions + viewer
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          // Suggestions…
                           Padding(
                             padding: const EdgeInsets.only(bottom: 8.0),
                             child: SuggestionsSection(
                               controller: _controller,
                               defaultSuggestions: defaultSuggestions,
-                              onSuggestionSelected: (sugg) {
-                                _controller.text = sugg;
-                                _controller.selection = TextSelection.collapsed(
-                                    offset: _controller.text.length);
+                              onSuggestionSelected: (s) {
+                                _controller.text = s;
+                                _controller.selection =
+                                    TextSelection.collapsed(offset: s.length);
                               },
                             ),
                           ),
                           const Divider(color: Colors.white54, thickness: 1),
+                          // Board viewer
                           Expanded(
                             child: OpenBoardAACViewer(
                               key: ValueKey(_selectedBoardPath),
                               obfPath: _selectedBoardPath,
                               folderPath: _selectedFolderPath,
-                              onButtonNoLoadBoard: (String label) {
-                                setState(() {
-                                  _controller.text +=
-                                      (_controller.text.isEmpty ? '' : ' ') +
-                                          label;
-                                  _controller.selection =
-                                      TextSelection.collapsed(
-                                          offset: _controller.text.length);
-                                });
+                              onButtonNoLoadBoard: (label) {
+                                _controller.text +=
+                                    (_controller.text.isEmpty ? '' : ' ') +
+                                        label;
+                                _controller.selection = TextSelection.collapsed(
+                                    offset: _controller.text.length);
                               },
                               textColor: _selectedTextColor,
-                              onTextColorChanged: (Color newColor) {
-                                setState(() {
-                                  _selectedTextColor = newColor;
-                                });
-                              },
+                              onTextColorChanged: (_) {},
                             ),
                           ),
                         ],
@@ -450,36 +477,31 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // Reusable nav button widget with rounded selection indicator.
   Widget _navButton(String label) {
-    bool isSelected = (_selectedNavLabel == label);
-    // Use our helper to get the correct icon for each label
-    final iconData = _getIconForLabel(label);
-
+    final selected = _selectedNavLabel == label;
     return Container(
       margin: const EdgeInsets.only(top: 8),
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
           foregroundColor: Colors.white,
-          backgroundColor:
-              isSelected ? const Color(0xFF574CD5) : Colors.black26,
+          backgroundColor: selected ? const Color(0xFF574CD5) : Colors.black26,
           shape: RoundedRectangleBorder(
-            borderRadius: isSelected
-                ? BorderRadius.circular(20)
-                : BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(selected ? 20 : 8),
           ),
           padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 10),
         ),
         onPressed: () => _onNavTap(label),
         child: Row(
           children: [
-            Icon(iconData, size: 20, color: Colors.white),
+            Icon(_getIconForLabel(label), size: 20),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 label,
-                style:
-                    const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white),
               ),
             ),
           ],
