@@ -1,17 +1,28 @@
-// lib/edit_mode_sheet.dart
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:xogo_ipad_aac/aac/board_editor.dart';
 
+/// A bottom‐sheet widget for editing a single AAC button’s properties.
+/// Supports renaming the button and changing its icon.
 class EditModeSheet extends StatefulWidget {
   final String initialName;
   final String initialIconPath;
+
+  /// Absolute path to the .obf file on disk (e.g. "/var/.../imported_board/main_menu.obf")
+  final String obfPath;
+
+  /// The unique ID of the button being edited (must match the "id" field in JSON)
+  final String buttonId;
 
   const EditModeSheet({
     Key? key,
     required this.initialName,
     required this.initialIconPath,
+    required this.obfPath,
+    required this.buttonId,
   }) : super(key: key);
 
   @override
@@ -21,8 +32,12 @@ class EditModeSheet extends StatefulWidget {
 class _EditModeSheetState extends State<EditModeSheet> {
   late TextEditingController _nameController;
   late TextEditingController _searchController;
-  List<String> _allIcons = [];
+  late Set<String> _allIcons;
   String _searchQuery = '';
+  bool _isSaving = false;
+
+  /// Which icon is currently previewed (either an absolute file path or an asset path).
+  late String _selectedIconPath;
 
   @override
   void initState() {
@@ -32,29 +47,177 @@ class _EditModeSheetState extends State<EditModeSheet> {
       ..addListener(() {
         setState(() => _searchQuery = _searchController.text.toLowerCase());
       });
+    _allIcons = <String>{};
     _loadAssetManifest();
+
+    // Start with whatever icon the board JSON already had
+    _selectedIconPath = widget.initialIconPath;
+    debugPrint('▶️ EditModeSheet opened. initialIconPath="$_selectedIconPath"');
   }
 
   Future<void> _loadAssetManifest() async {
     final manifest = await rootBundle.loadString('AssetManifest.json');
     final Map<String, dynamic> map = json.decode(manifest);
-    print("=== AssetManifest keys sample ===");
-    print(map.keys.take(20).join('\n'));
-
     final icons = map.keys
-        .where((k) => k.startsWith('assets/svgs/brands/') && k.endsWith('.svg'))
-        .toList();
+        .where((k) => k.startsWith('assets/svgs/') && k.endsWith('.svg'))
+        .toSet();
 
     debugPrint('🔍 Found ${icons.length} SVG icons in asset manifest');
     setState(() => _allIcons = icons);
   }
 
+  Widget _buildPreviewIcon(String path) {
+  if (path.isEmpty) {
+    return const Icon(
+      Icons.image_not_supported,
+      size: 48,
+      color: Colors.white,
+    );
+  }
+
+  final file = File(path);
+  if (file.existsSync()) {
+    // ─────────── FILE ON DISK ───────────
+    debugPrint('🔎 PreviewIcon: loading FILE icon at "$path" (exists)');
+    if (path.toLowerCase().endsWith('.svg')) {
+      try {
+        return SvgPicture.file(
+          file,
+          width: 48,
+          height: 48,
+          color: Colors.white,
+          placeholderBuilder: (_) =>
+              const Center(child: CircularProgressIndicator()),
+        );
+      } catch (e) {
+        debugPrint('⚠️ SvgPicture.file threw for "$path": $e');
+        return const Icon(
+          Icons.broken_image,
+          size: 48,
+          color: Colors.redAccent,
+        );
+      }
+    } else {
+      // A raster file (PNG/JPG/etc.) on disk
+      return Image.file(
+        file,
+        width: 48,
+        height: 48,
+        fit: BoxFit.contain,
+      );
+    }
+  }
+
+  // ─────────── BUNDLED ASSET ───────────
+  // If it looks like an SVG, first check that it actually exists in our _allIcons set:
+  if (path.toLowerCase().endsWith('.svg')) {
+    if (!_allIcons.contains(path)) {
+      debugPrint('⚠️ PreviewIcon: asset NOT found in manifest: "$path"');
+      // Immediately fallback to a “broken” icon instead of hanging forever.
+      return const Icon(
+        Icons.broken_image,
+        size: 48,
+        color: Colors.redAccent,
+      );
+    }
+
+    debugPrint('🔎 PreviewIcon: loading ASSET SVG at "$path"');
+    try {
+      return SvgPicture.asset(
+        path,
+        width: 48,
+        height: 48,
+        color: Colors.white,
+        placeholderBuilder: (_) =>
+            const Center(child: CircularProgressIndicator()),
+      );
+    } catch (e) {
+      debugPrint('⚠️ SvgPicture.asset threw for "$path": $e');
+      return const Icon(
+        Icons.broken_image,
+        size: 48,
+        color: Colors.redAccent,
+      );
+    }
+  }
+
+  // Otherwise assume it’s a non-SVG asset (e.g. a PNG in pubspec.yaml).
+  debugPrint('🔎 PreviewIcon: loading ASSET raster at "$path"');
+  return Image.asset(
+    path,
+    width: 48,
+    height: 48,
+    fit: BoxFit.contain,
+  );
+}
+
+  Future<void> _saveChanges() async {
+    final newName = _nameController.text.trim();
+    final changedName = newName != widget.initialName;
+    final changedIcon = _selectedIconPath != widget.initialIconPath;
+
+    debugPrint(
+        '✔️ Done pressed. changedName=$changedName, changedIcon=$changedIcon, chosenIcon="$_selectedIconPath"');
+
+    if (!changedName && !changedIcon) {
+      debugPrint('→ Nothing changed, closing sheet.');
+      Navigator.of(context).pop(false);
+      return;
+    }
+
+    // If user tried to rename a built‐in board (assets/...), disallow rename
+    if (changedName && widget.obfPath.startsWith('assets/')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Cannot edit built‐in board. Please import first.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+
+    try {
+      // 1) Rename, if requested
+      if (changedName) {
+        debugPrint(
+            '🔄 Calling changeButtonName: buttonId="${widget.buttonId}", newName="$newName"');
+        await BoardEditor.changeButtonName(
+          obfPath: widget.obfPath,
+          buttonId: widget.buttonId,
+          newName: newName,
+        );
+      }
+
+      // 2) Change icon, if requested
+      if (changedIcon) {
+        debugPrint(
+            '🔄 Calling changeButtonIcon: buttonId="${widget.buttonId}", newAssetPath="$_selectedIconPath"');
+        await BoardEditor.changeButtonIcon(
+          obfPath: widget.obfPath,
+          buttonId: widget.buttonId,
+          newAssetPath: _selectedIconPath,
+        );
+      }
+
+      debugPrint('🎉 _saveChanges succeeded. Popping true.');
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      debugPrint('❌ Error saving changes: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to save: $e')),
+      );
+      Navigator.of(context).pop(false);
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final filtered = _allIcons
-        .where((path) => path.toLowerCase().contains(_searchQuery))
+        .where((assetPath) => assetPath.toLowerCase().contains(_searchQuery))
         .toList();
-    debugPrint('🔎 Search “$_searchQuery” → ${filtered.length} matches');
 
     return Align(
       alignment: Alignment.bottomCenter,
@@ -67,47 +230,62 @@ class _EditModeSheetState extends State<EditModeSheet> {
         ),
         child: Column(
           children: [
-            // HEADER
+            // ─── HEADER ─────────────────────────────────────────────────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.keyboard_arrow_down,
-                        color: Colors.white),
-                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(
+                      Icons.keyboard_arrow_down,
+                      color: Colors.white,
+                    ),
+                    onPressed: () => Navigator.of(context).pop(false),
                   ),
                   const SizedBox(width: 8),
                   const Expanded(
                     child: Text(
                       'Edit Mode',
                       style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold),
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 12),
+                  // “Done” now calls _saveChanges()
                   TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Done',
-                        style: TextStyle(color: Colors.white)),
+                    onPressed: _isSaving ? null : _saveChanges,
+                    child: _isSaving
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text(
+                            'Done',
+                            style: TextStyle(color: Colors.white),
+                          ),
                   ),
                 ],
               ),
             ),
+
             const Divider(color: Colors.white24, height: 1),
-            // BODY
+
+            // ─── BODY ────────────────────────────────────────────────────────────
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1) Preview & Delete
+                  // ----- (1) Left panel: Preview & Delete (delete button placeholder)
                   Flexible(
                     flex: 3,
                     child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: SingleChildScrollView(
-                        physics: BouncingScrollPhysics(),
+                        physics: const BouncingScrollPhysics(),
                         padding: EdgeInsets.only(
                           bottom: MediaQuery.of(context).viewInsets.bottom,
                         ),
@@ -123,19 +301,15 @@ class _EditModeSheetState extends State<EditModeSheet> {
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    SvgPicture.asset(
-                                      widget.initialIconPath,
-                                      width: 48,
-                                      height: 48,
-                                      color: Colors.white,
-                                    ),
+                                    _buildPreviewIcon(_selectedIconPath),
                                     const SizedBox(height: 8),
                                     Text(
                                       _nameController.text,
                                       style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.bold),
+                                        color: Colors.white,
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -143,15 +317,22 @@ class _EditModeSheetState extends State<EditModeSheet> {
                             ),
                             const SizedBox(height: 16),
                             ElevatedButton.icon(
-                              onPressed: () {},
+                              onPressed: () {
+                                // Future: delete‐button logic
+                                debugPrint(
+                                    '🗑️ Delete button pressed (not yet implemented)');
+                              },
                               icon: const Icon(Icons.delete, color: Colors.red),
-                              label: Text('Delete ${widget.initialName}',
-                                  style: const TextStyle(color: Colors.red)),
+                              label: Text(
+                                'Delete ${widget.initialName}',
+                                style: const TextStyle(color: Colors.red),
+                              ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.white12,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8)),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
                                 minimumSize: const Size.fromHeight(48),
                               ),
                             ),
@@ -160,20 +341,23 @@ class _EditModeSheetState extends State<EditModeSheet> {
                       ),
                     ),
                   ),
+
                   const VerticalDivider(color: Colors.white24, width: 1),
-                  // 2) Name / Icon-search / Category
+
+                  // ----- (2) Middle panel: Name field & search field
                   Flexible(
                     flex: 3,
                     child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: SingleChildScrollView(
-                        physics: BouncingScrollPhysics(),
+                        physics: const BouncingScrollPhysics(),
                         padding: EdgeInsets.only(
                           bottom: MediaQuery.of(context).viewInsets.bottom,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            // ─ Name TextField ─
                             TextField(
                               controller: _nameController,
                               style: const TextStyle(color: Colors.white),
@@ -182,14 +366,17 @@ class _EditModeSheetState extends State<EditModeSheet> {
                                 labelStyle:
                                     const TextStyle(color: Colors.white54),
                                 enabledBorder: const UnderlineInputBorder(
-                                    borderSide:
-                                        BorderSide(color: Colors.white24)),
+                                  borderSide: BorderSide(color: Colors.white24),
+                                ),
                                 focusedBorder: const UnderlineInputBorder(
-                                    borderSide:
-                                        BorderSide(color: Colors.white)),
+                                  borderSide: BorderSide(color: Colors.white),
+                                ),
                               ),
                             ),
+
                             const SizedBox(height: 16),
+
+                            // ─ Icon‐search TextField ─
                             TextField(
                               controller: _searchController,
                               style: const TextStyle(color: Colors.white),
@@ -207,7 +394,10 @@ class _EditModeSheetState extends State<EditModeSheet> {
                                 ),
                               ),
                             ),
+
                             const SizedBox(height: 16),
+
+                            // ─ Category toggle (placeholder) ─
                             Row(
                               children: [
                                 const Text('Category',
@@ -215,7 +405,10 @@ class _EditModeSheetState extends State<EditModeSheet> {
                                 const Spacer(),
                                 Switch(
                                   value: false,
-                                  onChanged: (_) {},
+                                  onChanged: (_) {
+                                    debugPrint(
+                                        '🔀 Category switch toggled (not implemented)');
+                                  },
                                   activeColor: Colors.green,
                                 ),
                               ],
@@ -225,8 +418,10 @@ class _EditModeSheetState extends State<EditModeSheet> {
                       ),
                     ),
                   ),
+
                   const VerticalDivider(color: Colors.white24, width: 1),
-                  // 3) SVG grid
+
+                  // ----- (3) Right panel: SVG grid for choosing a new icon
                   Flexible(
                     flex: 5,
                     child: Padding(
@@ -240,22 +435,37 @@ class _EditModeSheetState extends State<EditModeSheet> {
                           crossAxisSpacing: 12,
                         ),
                         itemBuilder: (_, i) {
+                          final assetPath = filtered[i];
+                          final isSelected = assetPath == _selectedIconPath;
+
                           return GestureDetector(
-                            onTap: () {},
+                            onTap: () {
+                              debugPrint('🖱️ Icon tapped: "$assetPath" '
+                                  '→ inManifest? ${_allIcons.contains(assetPath)}');
+                              setState(() {
+                                _selectedIconPath = assetPath;
+                              });
+                            },
                             child: Container(
                               decoration: BoxDecoration(
-                                color: Colors.white12,
+                                color: isSelected
+                                    ? Colors.white24
+                                    : Colors.white12,
                                 borderRadius: BorderRadius.circular(8),
+                                border: isSelected
+                                    ? Border.all(color: Colors.green, width: 2)
+                                    : null,
                               ),
                               child: Center(
                                 child: SvgPicture.asset(
-                                  filtered[i],
+                                  assetPath,
                                   width: 32,
                                   height: 32,
                                   color: Colors.white,
                                   placeholderBuilder: (ctx) => const Icon(
-                                      Icons.broken_image,
-                                      color: Colors.white24),
+                                    Icons.broken_image,
+                                    color: Colors.white24,
+                                  ),
                                 ),
                               ),
                             ),

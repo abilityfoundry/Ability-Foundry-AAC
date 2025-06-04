@@ -59,7 +59,7 @@ class BoardImporter {
         final outFile = File(outPath);
         await outFile.create(recursive: true);
         await outFile.writeAsBytes(file.content as List<int>);
-        debugPrint('  ✨ Wrote $outPath');
+        //debugPrint('  ✨ Wrote $outPath');
       } else {
         await Directory(outPath).create(recursive: true);
       }

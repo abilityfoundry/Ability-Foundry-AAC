@@ -1,3 +1,5 @@
+// lib/homepage.dart
+
 import 'dart:async';
 import 'dart:io';
 
@@ -10,7 +12,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'package:xogo_ipad_aac/aac/import_board.dart';
-import 'package:xogo_ipad_aac/aac/open_board_aac_viewer.dart';
+import 'package:xogo_ipad_aac/aac/editable_open_board_aac_viewer.dart';
 import 'package:xogo_ipad_aac/edit_mode_sheet.dart';
 import 'package:xogo_ipad_aac/keyboard_page/custom_keyboard_page.dart';
 import 'package:xogo_ipad_aac/login_window.dart';
@@ -38,10 +40,10 @@ class _HomePageState extends State<HomePage> {
   String? _selectedNavLabel = 'Food & Drink';
   BoardImportResult? _lastImport;
 
-  // edit-mode flag (you can still use this for future UI)
+  // edit-mode flag
   bool _isEditMode = false;
 
-  // text‐color picked via settings
+  // text-color picked via settings
   Color _selectedTextColor = Colors.white;
 
   // suggestions
@@ -60,6 +62,9 @@ class _HomePageState extends State<HomePage> {
     'Personal Care': 'assets/boards/personal_care.obf',
     'Imported': 'assets/boards/import.obf',
   };
+
+  // ← Add this “version” counter:
+  int _viewerVersion = 0;
 
   @override
   void initState() {
@@ -197,45 +202,19 @@ class _HomePageState extends State<HomePage> {
           _selectedNavLabel = 'Imported';
           _selectedFolderPath = res.folderPath;
           _selectedBoardPath = res.obfPath;
+          // Reset viewerVersion so we reload the imported board from scratch:
+          _viewerVersion = 0;
         });
       }
     });
   }
 
-void _toggleEditMode() {
-  showGeneralDialog(
-    context: context,
-    barrierColor: Colors.black54,
-    transitionDuration: const Duration(milliseconds: 200),
-    pageBuilder: (context, anim1, anim2) {
-      final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-      return AnimatedPadding(
-        padding: EdgeInsets.only(bottom: bottomInset),
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeOut,
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: FractionallySizedBox(
-            widthFactor: 1.0,     // full screen width
-            heightFactor: 0.6,    // 60% of screen height
-            child: Material(
-              color: Colors.transparent,
-              child: EditModeSheet(
-                initialName: 'Meals',
-                initialIconPath: 'assets/svgs/brands/apple.svg',
-              ),
-            ),
-          ),
-        ),
-      );
-    },
-  );
-}
-
-
-
-
-
+  /// Toggle “edit mode” on/off.
+  void _toggleEditMode() {
+    setState(() {
+      _isEditMode = !_isEditMode;
+    });
+  }
 
   Future<void> _chooseTextColor() async {
     final choices = {
@@ -290,6 +269,7 @@ void _toggleEditMode() {
           _selectedNavLabel = 'Imported';
           _selectedFolderPath = _lastImport!.folderPath;
           _selectedBoardPath = _lastImport!.obfPath;
+          _viewerVersion = 0; // reset version when switching root
         });
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -305,6 +285,7 @@ void _toggleEditMode() {
       _selectedNavLabel = label;
       _selectedFolderPath = 'assets/boards';
       _selectedBoardPath = path;
+      _viewerVersion = 0; // reset version whenever you switch to a built-in
     });
   }
 
@@ -408,7 +389,8 @@ void _toggleEditMode() {
                                   foregroundColor: Colors.white,
                                   backgroundColor: Colors.green,
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius:  
+                                        BorderRadius.circular(8),
                                   ),
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 20),
@@ -447,10 +429,11 @@ void _toggleEditMode() {
                             ),
                           ),
                           const Divider(color: Colors.white54, thickness: 1),
-                          // Board viewer
+                          // Board viewer (now with a key that includes _viewerVersion)
                           Expanded(
-                            child: OpenBoardAACViewer(
-                              key: ValueKey(_selectedBoardPath),
+                            child: EditableOpenBoardAACViewer(
+                              key: ValueKey(
+                                  '$_selectedBoardPath|$_viewerVersion'),
                               obfPath: _selectedBoardPath,
                               folderPath: _selectedFolderPath,
                               onButtonNoLoadBoard: (label) {
@@ -462,6 +445,51 @@ void _toggleEditMode() {
                               },
                               textColor: _selectedTextColor,
                               onTextColorChanged: (_) {},
+                              isEditMode: _isEditMode,
+                              onEditTap:
+                                  (buttonId, btnLabel, iconAssetPath) async {
+                                // 1) Show the edit sheet, await its boolean result
+                                final changed = await showGeneralDialog<bool>(
+                                  context: context,
+                                  barrierColor: Colors.black54,
+                                  transitionDuration:
+                                      const Duration(milliseconds: 200),
+                                  pageBuilder: (ctx, anim1, anim2) {
+                                    final bottomInset =
+                                        MediaQuery.of(ctx).viewInsets.bottom;
+                                    return AnimatedPadding(
+                                      padding:
+                                          EdgeInsets.only(bottom: bottomInset),
+                                      duration:
+                                          const Duration(milliseconds: 150),
+                                      curve: Curves.easeOut,
+                                      child: Align(
+                                        alignment: Alignment.bottomCenter,
+                                        child: FractionallySizedBox(
+                                          widthFactor: 1.0,
+                                          heightFactor: 0.6,
+                                          child: Material(
+                                            color: Colors.transparent,
+                                            child: EditModeSheet(
+                                              initialName: btnLabel,
+                                              initialIconPath: iconAssetPath,
+                                              obfPath: _selectedBoardPath,
+                                              buttonId: buttonId,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                );
+
+                                // 2) If rename succeeded, bump _viewerVersion → force reload
+                                if (changed == true) {
+                                  setState(() {
+                                    _viewerVersion++;
+                                  });
+                                }
+                              },
                             ),
                           ),
                         ],
@@ -471,10 +499,9 @@ void _toggleEditMode() {
                 ),
               ),
             ),
-          ],
+          ]),
         ),
-      ),
-    );
+      );
   }
 
   Widget _navButton(String label) {

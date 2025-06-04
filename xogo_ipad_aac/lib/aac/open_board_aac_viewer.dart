@@ -297,7 +297,7 @@ class _OpenBoardAACViewerState extends State<OpenBoardAACViewer> {
                           ),
                           if (btn.loadBoard != null)
                             Positioned(
-                              top: 2,
+                              bottom: 2,
                               right: 2,
                               child: Container(
                                 padding: const EdgeInsets.all(4),
