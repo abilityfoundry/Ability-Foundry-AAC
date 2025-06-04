@@ -1,3 +1,5 @@
+// lib/aac/board_editor.dart
+
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -5,8 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
 /// Utility class for editing an OpenBoard “.obf” JSON on disk.
-/// Now contains both "changeButtonName" and "changeButtonIcon",
-/// with extra logging to trace each step.
+/// Now contains "changeButtonName", "changeButtonIcon", and a new "addButton".
 class BoardEditor {
   /// Change the “label” of the button with the given [buttonId] inside
   /// the .obf file located at [obfPath]. Throws if not found.
@@ -183,5 +184,145 @@ class BoardEditor {
     final updatedJson = encoder.convert(data);
     await file.writeAsString(updatedJson);
     debugPrint('✅ changeButtonIcon: Wrote updated JSON to $obfPath');
+  }
+
+  /// Add a brand‐new button to the front (index 0) of the grid.
+  ///  • [label]: the new button label.
+  ///  • [newAssetPath]: e.g. "assets/svgs/foo.svg".
+  /// This uses the same icon‐copy logic as changeButtonIcon, then:
+  /// 1) assigns a new integer ID = (max existing integer ID)+1,
+  /// 2) creates a new “buttons” entry,
+  /// 3) copies the SVG into icons/,
+  /// 4) inserts the new ID at the very beginning of grid.order, shifting everything right/down.
+  static Future<void> addButton({
+    required String obfPath,
+    required String label,
+    required String newAssetPath,
+  }) async {
+    debugPrint('🔄 addButton called with label="$label", asset="$newAssetPath"');
+
+    final file = File(obfPath);
+    if (!await file.exists()) {
+      throw Exception('Board file not found at: $obfPath');
+    }
+
+    // 1) Read the existing JSON
+    final contents = await file.readAsString();
+    Map<String, dynamic> data;
+    try {
+      data = json.decode(contents) as Map<String, dynamic>;
+    } catch (e) {
+      throw Exception('Failed to parse JSON in $obfPath: $e');
+    }
+
+    // 2) Compute a new integer ID
+    if (data['buttons'] is! List) {
+      throw Exception('Invalid board format: "buttons" field is missing or not a list.');
+    }
+    final buttons = data['buttons'] as List<dynamic>;
+
+    int maxId = 0;
+    for (final btn in buttons) {
+      final dynamic rawId = (btn as Map<String, dynamic>)['id'];
+      final parsed = int.tryParse(rawId.toString());
+      if (parsed != null && parsed > maxId) maxId = parsed;
+    }
+    final newId = maxId + 1;
+    debugPrint('➕ Assigning new button ID = $newId');
+
+    // 3) Copy the SVG just like changeButtonIcon
+    final boardDir = file.parent;
+    final iconsDir = Directory(p.join(boardDir.parent.path, 'icons'));
+    if (!await iconsDir.exists()) {
+      debugPrint('📂 icons folder does not exist; creating: ${iconsDir.path}');
+      await iconsDir.create(recursive: true);
+    } else {
+      debugPrint('📂 icons folder exists: ${iconsDir.path}');
+    }
+
+    final baseName = p.basename(newAssetPath);
+    final destFile = File(p.join(iconsDir.path, baseName));
+    debugPrint('📋 Loading asset bytes from "$newAssetPath" → will write to "${destFile.path}"');
+    ByteData byteData;
+    try {
+      byteData = await rootBundle.load(newAssetPath);
+    } catch (e) {
+      throw Exception('Failed to load asset "$newAssetPath": $e');
+    }
+    final bytes = byteData.buffer.asUint8List();
+    await destFile.writeAsBytes(bytes);
+    debugPrint('💾 Wrote ${bytes.length} bytes to "${destFile.path}"');
+    final relativePath = p.relative(destFile.path, from: boardDir.path);
+    debugPrint('🛣 Computed relative path = "$relativePath"');
+
+    // 4) Insert a new “images” entry (id = newId.toString())
+    if (data['images'] is! List) {
+      data['images'] = <Map<String, dynamic>>[];
+    }
+    final images = data['images'] as List<dynamic>;
+    final newImageId = newId.toString();
+    debugPrint('➕ Adding new image entry id="$newImageId" → path="$relativePath"');
+    images.add(<String, dynamic>{
+      'id': newImageId,
+      'path': relativePath,
+    });
+
+    // 5) Create a new button entry:
+    final newButton = <String, dynamic>{
+      'id': newId,
+      'label': label,
+      // You can supply default colors or inherit any style you like.
+      // Here we hardcode a light‐gray border & white background.
+      'border_color': 'rgb(128,128,128)',
+      'background_color': 'rgb(255,255,255)',
+      'image_id': newImageId,
+    };
+    debugPrint('➕ Adding new button entry: $newButton');
+    buttons.add(newButton);
+
+    // 6) Modify grid.order: flatten, insert newId at index 0, shift everything right/down, drop overflow
+    if (data['grid'] is! Map<String, dynamic>) {
+      throw Exception('Invalid board format: missing "grid" object.');
+    }
+    final grid = data['grid'] as Map<String, dynamic>;
+    if (grid['order'] is! List || grid['rows'] == null || grid['columns'] == null) {
+      throw Exception('Invalid grid format in $obfPath.');
+    }
+
+    final int rows = (grid['rows'] as num).toInt();
+    final int cols = (grid['columns'] as num).toInt();
+
+    // Flatten existing order:
+    final List<dynamic> flat = [];
+    for (final rowList in (grid['order'] as List<dynamic>)) {
+      if (rowList is List<dynamic>) {
+        flat.addAll(rowList);
+      }
+    }
+    // Insert newId at front:
+    flat.insert(0, newId);
+    // If overflow, drop the last element
+    if (flat.length > rows * cols) {
+      flat.removeLast();
+    }
+    // Re‐build a new 2D array of size rows×cols
+    final List<List<dynamic>> newOrder2D = [];
+    int idx = 0;
+    for (int r = 0; r < rows; r++) {
+      final List<dynamic> rowList = [];
+      for (int c = 0; c < cols; c++) {
+        rowList.add(flat[idx]);
+        idx++;
+      }
+      newOrder2D.add(rowList);
+    }
+    grid['order'] = newOrder2D;
+    debugPrint('🔄 Updated grid.order with newId at index 0.');
+
+    // 7) Write updated JSON back to disk
+    final encoder = const JsonEncoder.withIndent('  ');
+    final updatedJson = encoder.convert(data);
+    await file.writeAsString(updatedJson);
+    debugPrint('✅ addButton: Wrote updated JSON to $obfPath');
   }
 }
