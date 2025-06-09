@@ -64,7 +64,8 @@ class _HomePageState extends State<HomePage> {
   };
 
   // ← Add this “version” counter:
-  int _viewerVersion = 0;
+  // GlobalKey to access the board viewer for refresh
+  final GlobalKey<EditableOpenBoardAACViewerState> _boardViewerKey = GlobalKey();
 
   @override
   void initState() {
@@ -202,8 +203,7 @@ class _HomePageState extends State<HomePage> {
           _selectedNavLabel = 'Imported';
           _selectedFolderPath = res.folderPath;
           _selectedBoardPath = res.obfPath;
-          // Reset viewerVersion so we reload the imported board from scratch:
-          _viewerVersion = 0;
+          // Board will automatically reload with new path
         });
       }
     });
@@ -269,7 +269,7 @@ class _HomePageState extends State<HomePage> {
           _selectedNavLabel = 'Imported';
           _selectedFolderPath = _lastImport!.folderPath;
           _selectedBoardPath = _lastImport!.obfPath;
-          _viewerVersion = 0; // reset version when switching root
+          // Board will automatically reload with new path
         });
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -285,7 +285,7 @@ class _HomePageState extends State<HomePage> {
       _selectedNavLabel = label;
       _selectedFolderPath = 'assets/boards';
       _selectedBoardPath = path;
-      _viewerVersion = 0; // reset version whenever you switch to a built-in
+      // Board will automatically reload with new path
     });
   }
 
@@ -429,11 +429,10 @@ class _HomePageState extends State<HomePage> {
                             ),
                           ),
                           const Divider(color: Colors.white54, thickness: 1),
-                          // Board viewer (now with a key that includes _viewerVersion)
+                          // Board viewer with GlobalKey for direct access
                           Expanded(
                             child: EditableOpenBoardAACViewer(
-                              key: ValueKey(
-                                  '$_selectedBoardPath|$_viewerVersion'),
+                              key: _boardViewerKey,
                               obfPath: _selectedBoardPath,
                               folderPath: _selectedFolderPath,
                               onButtonNoLoadBoard: (label) {
@@ -447,7 +446,7 @@ class _HomePageState extends State<HomePage> {
                               onTextColorChanged: (_) {},
                               isEditMode: _isEditMode,
                               onEditTap:
-                                  (buttonId, btnLabel, iconAssetPath) async {
+                                  (buttonId, btnLabel, iconAssetPath, currentBoardPath) async {
                                 // 1) Show the edit sheet, await its boolean result
                                 final changed = await showGeneralDialog<bool>(
                                   context: context,
@@ -473,7 +472,7 @@ class _HomePageState extends State<HomePage> {
                                             child: EditModeSheet(
                                               initialName: btnLabel,
                                               initialIconPath: iconAssetPath,
-                                              obfPath: _selectedBoardPath,
+                                              obfPath: currentBoardPath,
                                               buttonId: buttonId,
                                             ),
                                           ),
@@ -483,11 +482,9 @@ class _HomePageState extends State<HomePage> {
                                   },
                                 );
 
-                                // 2) If rename succeeded, bump _viewerVersion → force reload
+                                // 2) If changes were made, refresh the current board without losing navigation
                                 if (changed == true) {
-                                  setState(() {
-                                    _viewerVersion++;
-                                  });
+                                  _boardViewerKey.currentState?.refreshCurrentBoard();
                                 }
                               },
                             ),

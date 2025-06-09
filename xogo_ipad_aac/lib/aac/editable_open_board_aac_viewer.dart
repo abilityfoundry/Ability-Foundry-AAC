@@ -59,7 +59,7 @@ class EditableOpenBoardAACViewer extends StatefulWidget {
   ///   * buttonId: the unique ID of the button in the JSON
   ///   * btnLabel: the label of that cell
   ///   * iconAssetPath: the full asset or file path to the icon
-  final void Function(String buttonId, String btnLabel, String iconAssetPath) onEditTap;
+final void Function(String buttonId, String btnLabel, String iconAssetPath, String currentBoardPath) onEditTap;
 
   const EditableOpenBoardAACViewer({
     super.key,
@@ -73,11 +73,11 @@ class EditableOpenBoardAACViewer extends StatefulWidget {
   });
 
   @override
-  _EditableOpenBoardAACViewerState createState() =>
-      _EditableOpenBoardAACViewerState();
+  EditableOpenBoardAACViewerState createState() =>
+      EditableOpenBoardAACViewerState();
 }
 
-class _EditableOpenBoardAACViewerState
+class EditableOpenBoardAACViewerState
     extends State<EditableOpenBoardAACViewer> {
   OpenBoard? _board;
   bool _isLoading = true;
@@ -87,11 +87,30 @@ class _EditableOpenBoardAACViewerState
   /// Map from button‐ID (as string) to number of children in that sub‐board.
   Map<String, int> _childCounts = {};
 
+  /// Refresh the current board without losing navigation state
+  void refreshCurrentBoard() {
+    if (_boardStack.isNotEmpty) {
+      _loadBoard(_boardStack.last);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _boardStack = [widget.obfPath];
     _loadBoard(widget.obfPath);
+  }
+
+  @override
+  void didUpdateWidget(EditableOpenBoardAACViewer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    
+    // If the board path or folder path changed, reset to the new root board
+    if (oldWidget.obfPath != widget.obfPath || oldWidget.folderPath != widget.folderPath) {
+      debugPrint('🔄 Board path changed from "${oldWidget.obfPath}" to "${widget.obfPath}"');
+      _boardStack = [widget.obfPath];
+      _loadBoard(widget.obfPath);
+    }
   }
 
   Future<void> _loadBoard(String path) async {
@@ -351,7 +370,7 @@ class _EditableOpenBoardAACViewerState
                     },
                     onEditTap: () {
                       widget.onEditTap(
-                          btn.id.toString(), btn.label, iconAssetPath);
+                          btn.id.toString(), btn.label, iconAssetPath, _boardStack.last );
                     },
                   ),
 
