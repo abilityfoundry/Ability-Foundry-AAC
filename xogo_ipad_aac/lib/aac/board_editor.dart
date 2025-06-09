@@ -325,4 +325,112 @@ class BoardEditor {
     await file.writeAsString(updatedJson);
     debugPrint('✅ addButton: Wrote updated JSON to $obfPath');
   }
+
+  /// Delete a button by setting its grid position to null and removing it from the buttons array.
+  /// This creates a blank/empty cell without shifting other buttons.
+  static Future<void> deleteButton({
+    required String obfPath,
+    required String buttonId,
+  }) async {
+    debugPrint('🗑️ deleteButton called for buttonId="$buttonId"');
+
+    final file = File(obfPath);
+    if (!await file.exists()) {
+      throw Exception('Board file not found at: $obfPath');
+    }
+
+    // 1) Read the existing JSON
+    final contents = await file.readAsString();
+    Map<String, dynamic> data;
+    try {
+      data = json.decode(contents) as Map<String, dynamic>;
+    } catch (e) {
+      throw Exception('Failed to parse JSON in $obfPath: $e');
+    }
+
+    // 2) Find and remove the button from the buttons array
+    if (data['buttons'] is! List) {
+      throw Exception('Invalid board format: "buttons" field is missing or not a list.');
+    }
+    final buttons = data['buttons'] as List<dynamic>;
+    
+    // Find the button to get its details before removal
+    Map<String, dynamic>? targetButton;
+    for (final item in buttons) {
+      if (item is Map<String, dynamic> && item['id'].toString() == buttonId) {
+        targetButton = item;
+        break;
+      }
+    }
+    
+    if (targetButton == null) {
+      throw Exception('Button with ID "$buttonId" not found in $obfPath');
+    }
+
+    debugPrint('🗑️ Found button to delete: ${targetButton['label']}');
+
+    // Remove the button from the buttons array
+    buttons.removeWhere((item) => 
+      item is Map<String, dynamic> && item['id'].toString() == buttonId);
+
+    // 3) Set the grid position to null
+    if (data['grid'] is! Map<String, dynamic>) {
+      throw Exception('Invalid board format: missing "grid" object.');
+    }
+    final grid = data['grid'] as Map<String, dynamic>;
+    if (grid['order'] is! List) {
+      throw Exception('Invalid grid format in $obfPath.');
+    }
+
+    final gridOrder = grid['order'] as List<dynamic>;
+    
+    // Find and nullify the button's position in the grid
+    bool foundInGrid = false;
+    for (int r = 0; r < gridOrder.length; r++) {
+      if (gridOrder[r] is List<dynamic>) {
+        final row = gridOrder[r] as List<dynamic>;
+        for (int c = 0; c < row.length; c++) {
+          if (row[c].toString() == buttonId) {
+            debugPrint('🗑️ Setting grid position [$r][$c] to null');
+            row[c] = null;
+            foundInGrid = true;
+            break;
+          }
+        }
+        if (foundInGrid) break;
+      }
+    }
+
+    if (!foundInGrid) {
+      debugPrint('⚠️ Warning: Button ID "$buttonId" not found in grid order');
+    }
+
+    // 4) Optionally clean up the associated image if it's not used by other buttons
+    final imageId = targetButton['image_id']?.toString();
+    if (imageId != null && data['images'] is List) {
+      final images = data['images'] as List<dynamic>;
+      
+      // Check if any other button uses this image
+      bool imageUsedElsewhere = false;
+      for (final btn in buttons) {
+        if (btn is Map<String, dynamic> && 
+            btn['image_id']?.toString() == imageId) {
+          imageUsedElsewhere = true;
+          break;
+        }
+      }
+      
+      if (!imageUsedElsewhere) {
+        debugPrint('🗑️ Removing unused image entry: $imageId');
+        images.removeWhere((img) => 
+          img is Map<String, dynamic> && img['id']?.toString() == imageId);
+      }
+    }
+
+    // 5) Write updated JSON back to disk
+    final encoder = const JsonEncoder.withIndent('  ');
+    final updatedJson = encoder.convert(data);
+    await file.writeAsString(updatedJson);
+    debugPrint('✅ deleteButton: Wrote updated JSON to $obfPath');
+  }
 }

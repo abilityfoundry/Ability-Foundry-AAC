@@ -151,6 +151,83 @@ class _EditModeSheetState extends State<EditModeSheet> {
   );
 }
 
+  Future<void> _showDeleteConfirmation() async {
+    // Prevent deletion of built-in board buttons
+    if (widget.obfPath.startsWith('assets/')) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Cannot delete buttons from built-in boards. Please import first.'),
+          ),
+        );
+      }
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1E1E1E),
+        title: const Text(
+          'Delete Button',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: Text(
+          'Do you want to delete "${widget.initialName}"?\n\nIt will also delete all its children and become an empty space.',
+          style: const TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: Colors.white70),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(
+              backgroundColor: Colors.red.withOpacity(0.1),
+            ),
+            child: const Text(
+              'Confirm',
+              style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await _deleteButton();
+    }
+  }
+
+  Future<void> _deleteButton() async {
+    setState(() => _isSaving = true);
+
+    try {
+      debugPrint('🗑️ Deleting button: buttonId="${widget.buttonId}"');
+      
+      await BoardEditor.deleteButton(
+        obfPath: widget.obfPath,
+        buttonId: widget.buttonId,
+      );
+
+      debugPrint('🎉 Delete succeeded. Popping true.');
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      debugPrint('❌ Error deleting button: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to delete: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
   Future<void> _saveChanges() async {
     final newName = _nameController.text.trim();
     final changedName = newName != widget.initialName;
@@ -201,13 +278,15 @@ class _EditModeSheetState extends State<EditModeSheet> {
       }
 
       debugPrint('🎉 _saveChanges succeeded. Popping true.');
-      Navigator.of(context).pop(true);
+      if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       debugPrint('❌ Error saving changes: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to save: $e')),
-      );
-      Navigator.of(context).pop(false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to save: $e')),
+        );
+        Navigator.of(context).pop(false);
+      }
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -317,11 +396,7 @@ class _EditModeSheetState extends State<EditModeSheet> {
                             ),
                             const SizedBox(height: 16),
                             ElevatedButton.icon(
-                              onPressed: () {
-                                // Future: delete‐button logic
-                                debugPrint(
-                                    '🗑️ Delete button pressed (not yet implemented)');
-                              },
+                              onPressed: _isSaving ? null : _showDeleteConfirmation,
                               icon: const Icon(Icons.delete, color: Colors.red),
                               label: Text(
                                 'Delete ${widget.initialName}',
