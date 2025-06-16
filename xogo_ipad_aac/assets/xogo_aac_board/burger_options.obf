@@ -1,0 +1,92 @@
+{
+  "format": "open-board-0.1",
+  "id": "burger_options_board",
+  "locale": "en",
+  "name": "Burger Options",
+  "description": "Different types of burgers",
+  "buttons": [
+    {
+      "id": "cheeseburger_button",
+      "label": "Cheeseburger",
+      "action": "cheeseburger",
+      "image_id": "cheeseburger",
+      "background_color": "rgb(255, 228, 181)",
+      "border_color": "rgb(255, 140, 0)"
+    },
+    {
+      "id": "veggie_burger_button",
+      "label": "Veggie Burger",
+      "action": "veggie burger",
+      "image_id": "veggie-burger",
+      "background_color": "rgb(255, 228, 181)",
+      "border_color": "rgb(34, 139, 34)"
+    },
+    {
+      "id": "chicken_burger_button",
+      "label": "Chicken Burger",
+      "action": "chicken burger",
+      "image_id": "chicken-burger",
+      "background_color": "rgb(255, 228, 181)",
+      "border_color": "rgb(255, 215, 0)"
+    },
+    {
+      "id": "plain_burger_button",
+      "label": "Plain Burger",
+      "action": "plain burger",
+      "image_id": "burger",
+      "background_color": "rgb(255, 228, 181)",
+      "border_color": "rgb(205, 133, 63)"
+    },
+    {
+      "id": "back_button",
+      "label": "Back",
+      "action": "back",
+      "image_id": "home",
+      "background_color": "rgb(245, 245, 245)",
+      "border_color": "rgb(105, 105, 105)"
+    },
+    {
+      "id": "home_button",
+      "label": "Home",
+      "action": "home",
+      "image_id": "home",
+      "background_color": "rgb(245, 245, 245)",
+      "border_color": "rgb(105, 105, 105)"
+    }
+  ],
+  "grid": {
+    "rows": 2,
+    "columns": 3,
+    "order": [
+      ["cheeseburger_button", "veggie_burger_button", "chicken_burger_button"],
+      ["plain_burger_button", "back_button", "home_button"]
+    ]
+  },
+  "images": [
+    {
+      "id": "cheeseburger",
+      "content_type": "image/svg+xml",
+      "path": "images/cheeseburger.svg"
+    },
+    {
+      "id": "veggie-burger",
+      "content_type": "image/svg+xml",
+      "path": "images/veggie-burger.svg"
+    },
+    {
+      "id": "chicken-burger",
+      "content_type": "image/svg+xml",
+      "path": "images/chicken-burger.svg"
+    },
+    {
+      "id": "burger",
+      "content_type": "image/svg+xml",
+      "path": "images/burger.svg"
+    },
+    {
+      "id": "home",
+      "content_type": "image/svg+xml",
+      "path": "images/home.svg"
+    }
+  ]
+}

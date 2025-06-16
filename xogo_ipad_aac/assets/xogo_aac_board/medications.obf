@@ -1,0 +1,146 @@
+{
+  "format": "open-board-0.1",
+  "id": "medications_board",
+  "locale": "en",
+  "name": "Medications",
+  "description": "Medical and health-related communication",
+  "buttons": [
+    {
+      "id": "pills_button",
+      "label": "Pills",
+      "action": "I need my pills",
+      "image_id": "pills",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(220, 20, 60)"
+    },
+    {
+      "id": "pain_button",
+      "label": "Pain",
+      "action": "I have pain",
+      "image_id": "pain",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(220, 20, 60)"
+    },
+    {
+      "id": "doctor_button",
+      "label": "Doctor",
+      "action": "I need a doctor",
+      "image_id": "doctor",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(70, 130, 180)"
+    },
+    {
+      "id": "nurse_button",
+      "label": "Nurse",
+      "action": "I need a nurse",
+      "image_id": "nurse",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(70, 130, 180)"
+    },
+    {
+      "id": "thermometer_button",
+      "label": "Temperature",
+      "action": "Check my temperature",
+      "image_id": "thermometer",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(255, 69, 0)"
+    },
+    {
+      "id": "bandage_button",
+      "label": "Bandage",
+      "action": "I need a bandage",
+      "image_id": "bandage",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(210, 180, 140)"
+    },
+    {
+      "id": "help_medical_button",
+      "label": "Help",
+      "action": "I need medical help",
+      "image_id": "help",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(255, 0, 0)"
+    },
+    {
+      "id": "sick_button",
+      "label": "Sick",
+      "action": "I feel sick",
+      "image_id": "sick",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(128, 128, 128)"
+    },
+    {
+      "id": "back_button",
+      "label": "Back",
+      "action": "back",
+      "image_id": "home",
+      "background_color": "rgb(245, 245, 245)",
+      "border_color": "rgb(105, 105, 105)"
+    },
+    {
+      "id": "home_button",
+      "label": "Home",
+      "action": "home",
+      "image_id": "home",
+      "background_color": "rgb(245, 245, 245)",
+      "border_color": "rgb(105, 105, 105)"
+    }
+  ],
+  "grid": {
+    "rows": 4,
+    "columns": 3,
+    "order": [
+      ["pills_button", "pain_button", "doctor_button"],
+      ["nurse_button", "thermometer_button", "bandage_button"],
+      ["help_medical_button", "sick_button", null],
+      ["back_button", "home_button", null]
+    ]
+  },
+  "images": [
+    {
+      "id": "pills",
+      "content_type": "image/svg+xml",
+      "path": "images/pills.svg"
+    },
+    {
+      "id": "pain",
+      "content_type": "image/svg+xml",
+      "path": "images/pain.svg"
+    },
+    {
+      "id": "doctor",
+      "content_type": "image/svg+xml",
+      "path": "images/doctor.svg"
+    },
+    {
+      "id": "nurse",
+      "content_type": "image/svg+xml",
+      "path": "images/nurse.svg"
+    },
+    {
+      "id": "thermometer",
+      "content_type": "image/svg+xml",
+      "path": "images/thermometer.svg"
+    },
+    {
+      "id": "bandage",
+      "content_type": "image/svg+xml",
+      "path": "images/bandage.svg"
+    },
+    {
+      "id": "help",
+      "content_type": "image/svg+xml",
+      "path": "images/help.svg"
+    },
+    {
+      "id": "sick",
+      "content_type": "image/svg+xml",
+      "path": "images/sick.svg"
+    },
+    {
+      "id": "home",
+      "content_type": "image/svg+xml",
+      "path": "images/home.svg"
+    }
+  ]
+}

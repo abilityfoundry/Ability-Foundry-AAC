@@ -1,0 +1,172 @@
+{
+  "format": "open-board-0.1",
+  "id": "communication_board",
+  "locale": "en",
+  "name": "Communication",
+  "description": "Basic communication phrases and words",
+  "buttons": [
+    {
+      "id": "please_button",
+      "label": "Please",
+      "action": "please",
+      "image_id": "please",
+      "background_color": "rgb(248, 248, 255)",
+      "border_color": "rgb(138, 43, 226)"
+    },
+    {
+      "id": "thank_you_button",
+      "label": "Thank You",
+      "action": "thank you",
+      "image_id": "thank-you",
+      "background_color": "rgb(248, 248, 255)",
+      "border_color": "rgb(138, 43, 226)"
+    },
+    {
+      "id": "yes_button",
+      "label": "Yes",
+      "action": "yes",
+      "image_id": "yes",
+      "background_color": "rgb(240, 255, 240)",
+      "border_color": "rgb(50, 205, 50)"
+    },
+    {
+      "id": "no_button",
+      "label": "No",
+      "action": "no",
+      "image_id": "no",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(220, 20, 60)"
+    },
+    {
+      "id": "help_button",
+      "label": "Help",
+      "action": "help me",
+      "image_id": "help",
+      "background_color": "rgb(248, 248, 255)",
+      "border_color": "rgb(255, 140, 0)"
+    },
+    {
+      "id": "more_button",
+      "label": "More",
+      "action": "more please",
+      "image_id": "more",
+      "background_color": "rgb(248, 248, 255)",
+      "border_color": "rgb(30, 144, 255)"
+    },
+    {
+      "id": "stop_button",
+      "label": "Stop",
+      "action": "stop",
+      "image_id": "stop",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(220, 20, 60)"
+    },
+    {
+      "id": "go_button",
+      "label": "Go",
+      "action": "let's go",
+      "image_id": "go",
+      "background_color": "rgb(240, 255, 240)",
+      "border_color": "rgb(50, 205, 50)"
+    },
+    {
+      "id": "wait_button",
+      "label": "Wait",
+      "action": "wait please",
+      "image_id": "wait",
+      "background_color": "rgb(248, 248, 255)",
+      "border_color": "rgb(255, 215, 0)"
+    },
+    {
+      "id": "finished_button",
+      "label": "Finished",
+      "action": "I am finished",
+      "image_id": "finished",
+      "background_color": "rgb(248, 248, 255)",
+      "border_color": "rgb(50, 205, 50)"
+    },
+    {
+      "id": "back_button",
+      "label": "Back",
+      "action": "back",
+      "image_id": "home",
+      "background_color": "rgb(245, 245, 245)",
+      "border_color": "rgb(105, 105, 105)"
+    },
+    {
+      "id": "home_button",
+      "label": "Home",
+      "action": "home",
+      "image_id": "home",
+      "background_color": "rgb(245, 245, 245)",
+      "border_color": "rgb(105, 105, 105)"
+    }
+  ],
+  "grid": {
+    "rows": 4,
+    "columns": 3,
+    "order": [
+      ["please_button", "thank_you_button", "yes_button"],
+      ["no_button", "help_button", "more_button"],
+      ["stop_button", "go_button", "wait_button"],
+      ["finished_button", "back_button", "home_button"]
+    ]
+  },
+  "images": [
+    {
+      "id": "please",
+      "content_type": "image/svg+xml",
+      "path": "images/please.svg"
+    },
+    {
+      "id": "thank-you",
+      "content_type": "image/svg+xml",
+      "path": "images/thank-you.svg"
+    },
+    {
+      "id": "yes",
+      "content_type": "image/svg+xml",
+      "path": "images/yes.svg"
+    },
+    {
+      "id": "no",
+      "content_type": "image/svg+xml",
+      "path": "images/no.svg"
+    },
+    {
+      "id": "help",
+      "content_type": "image/svg+xml",
+      "path": "images/help.svg"
+    },
+    {
+      "id": "more",
+      "content_type": "image/svg+xml",
+      "path": "images/more.svg"
+    },
+    {
+      "id": "stop",
+      "content_type": "image/svg+xml",
+      "path": "images/stop.svg"
+    },
+    {
+      "id": "go",
+      "content_type": "image/svg+xml",
+      "path": "images/go.svg"
+    },
+    {
+      "id": "wait",
+      "content_type": "image/svg+xml",
+      "path": "images/wait.svg"
+    },
+    {
+      "id": "finished",
+      "content_type": "image/svg+xml",
+      "path": "images/finished.svg"
+    },
+    {
+      "id": "home",
+      "content_type": "image/svg+xml",
+      "path": "images/home.svg"
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "format": "open-board-0.1",
+  "id": "main_menu",
+  "locale": "en",
+  "name": "Main Menu",
+  "description": "Xogo AAC Main Communication Board",
+  "buttons": [
+    {
+      "id": "food_drinks_button",
+      "label": "Food & Drinks",
+      "load_board": {
+        "id": "food_drinks_board",
+        "name": "Food & Drinks",
+        "path": "food_drinks.obf"
+      },
+      "image_id": "food-drink",
+      "background_color": "rgb(255, 235, 205)",
+      "border_color": "rgb(255, 140, 0)"
+    },
+    {
+      "id": "medications_button",
+      "label": "Medications",
+      "load_board": {
+        "id": "medications_board",
+        "name": "Medications",
+        "path": "medications.obf"
+      },
+      "image_id": "medical",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(220, 20, 60)"
+    },
+    {
+      "id": "emotions_button",
+      "label": "Emotions",
+      "load_board": {
+        "id": "emotions_board",
+        "name": "Emotions",
+        "path": "emotions.obf"
+      },
+      "image_id": "emotions",
+      "background_color": "rgb(255, 255, 224)",
+      "border_color": "rgb(255, 215, 0)"
+    },
+    {
+      "id": "entertainment_button",
+      "label": "Entertainment",
+      "load_board": {
+        "id": "entertainment_board",
+        "name": "Entertainment",
+        "path": "entertainment.obf"
+      },
+      "image_id": "entertainment",
+      "background_color": "rgb(240, 248, 255)",
+      "border_color": "rgb(30, 144, 255)"
+    },
+    {
+      "id": "places_button",
+      "label": "Places",
+      "load_board": {
+        "id": "places_board",
+        "name": "Places",
+        "path": "places.obf"
+      },
+      "image_id": "places",
+      "background_color": "rgb(240, 255, 240)",
+      "border_color": "rgb(34, 139, 34)"
+    },
+    {
+      "id": "people_button",
+      "label": "People",
+      "load_board": {
+        "id": "people_board",
+        "name": "People",
+        "path": "people.obf"
+      },
+      "image_id": "people",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(199, 21, 133)"
+    },
+    {
+      "id": "communication_button",
+      "label": "Communication",
+      "load_board": {
+        "id": "communication_board",
+        "name": "Communication",
+        "path": "communication.obf"
+      },
+      "image_id": "communication",
+      "background_color": "rgb(248, 248, 255)",
+      "border_color": "rgb(138, 43, 226)"
+    },
+    {
+      "id": "home_button",
+      "label": "Home",
+      "action": "home",
+      "image_id": "home",
+      "background_color": "rgb(245, 245, 245)",
+      "border_color": "rgb(105, 105, 105)"
+    }
+  ],
+  "grid": {
+    "rows": 3,
+    "columns": 3,
+    "order": [
+      ["food_drinks_button", "medications_button", "emotions_button"],
+      ["entertainment_button", "places_button", "people_button"],
+      ["communication_button", "home_button", null]
+    ]
+  },
+  "images": [
+    {
+      "id": "food-drink",
+      "content_type": "image/svg+xml",
+      "path": "images/food-drink.svg"
+    },
+    {
+      "id": "medical",
+      "content_type": "image/svg+xml",
+      "path": "images/medical.svg"
+    },
+    {
+      "id": "emotions",
+      "content_type": "image/svg+xml",
+      "path": "images/emotions.svg"
+    },
+    {
+      "id": "entertainment",
+      "content_type": "image/svg+xml",
+      "path": "images/entertainment.svg"
+    },
+    {
+      "id": "places",
+      "content_type": "image/svg+xml",
+      "path": "images/places.svg"
+    },
+    {
+      "id": "people",
+      "content_type": "image/svg+xml",
+      "path": "images/people.svg"
+    },
+    {
+      "id": "communication",
+      "content_type": "image/svg+xml",
+      "path": "images/communication.svg"
+    },
+    {
+      "id": "home",
+      "content_type": "image/svg+xml",
+      "path": "images/home.svg"
+    }
+  ]
+}

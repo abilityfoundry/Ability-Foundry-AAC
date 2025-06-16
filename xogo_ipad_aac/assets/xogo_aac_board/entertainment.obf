@@ -1,0 +1,146 @@
+{
+  "format": "open-board-0.1",
+  "id": "entertainment_board",
+  "locale": "en",
+  "name": "Entertainment",
+  "description": "Activities and entertainment options",
+  "buttons": [
+    {
+      "id": "music_button",
+      "label": "Music",
+      "action": "I want to listen to music",
+      "image_id": "music",
+      "background_color": "rgb(240, 248, 255)",
+      "border_color": "rgb(30, 144, 255)"
+    },
+    {
+      "id": "movie_button",
+      "label": "Movie",
+      "action": "I want to watch a movie",
+      "image_id": "movie",
+      "background_color": "rgb(240, 248, 255)",
+      "border_color": "rgb(75, 0, 130)"
+    },
+    {
+      "id": "tv_button",
+      "label": "TV",
+      "action": "I want to watch TV",
+      "image_id": "tv",
+      "background_color": "rgb(240, 248, 255)",
+      "border_color": "rgb(128, 128, 128)"
+    },
+    {
+      "id": "game_button",
+      "label": "Game",
+      "action": "I want to play a game",
+      "image_id": "game",
+      "background_color": "rgb(240, 248, 255)",
+      "border_color": "rgb(255, 140, 0)"
+    },
+    {
+      "id": "book_button",
+      "label": "Book",
+      "action": "I want to read a book",
+      "image_id": "book",
+      "background_color": "rgb(240, 248, 255)",
+      "border_color": "rgb(139, 69, 19)"
+    },
+    {
+      "id": "computer_button",
+      "label": "Computer",
+      "action": "I want to use the computer",
+      "image_id": "computer",
+      "background_color": "rgb(240, 248, 255)",
+      "border_color": "rgb(105, 105, 105)"
+    },
+    {
+      "id": "tablet_button",
+      "label": "Tablet",
+      "action": "I want to use the tablet",
+      "image_id": "tablet",
+      "background_color": "rgb(240, 248, 255)",
+      "border_color": "rgb(70, 130, 180)"
+    },
+    {
+      "id": "sports_button",
+      "label": "Sports",
+      "action": "I want to play sports",
+      "image_id": "sports",
+      "background_color": "rgb(240, 248, 255)",
+      "border_color": "rgb(34, 139, 34)"
+    },
+    {
+      "id": "back_button",
+      "label": "Back",
+      "action": "back",
+      "image_id": "home",
+      "background_color": "rgb(245, 245, 245)",
+      "border_color": "rgb(105, 105, 105)"
+    },
+    {
+      "id": "home_button",
+      "label": "Home",
+      "action": "home",
+      "image_id": "home",
+      "background_color": "rgb(245, 245, 245)",
+      "border_color": "rgb(105, 105, 105)"
+    }
+  ],
+  "grid": {
+    "rows": 4,
+    "columns": 3,
+    "order": [
+      ["music_button", "movie_button", "tv_button"],
+      ["game_button", "book_button", "computer_button"],
+      ["tablet_button", "sports_button", null],
+      ["back_button", "home_button", null]
+    ]
+  },
+  "images": [
+    {
+      "id": "music",
+      "content_type": "image/svg+xml",
+      "path": "images/music.svg"
+    },
+    {
+      "id": "movie",
+      "content_type": "image/svg+xml",
+      "path": "images/movie.svg"
+    },
+    {
+      "id": "tv",
+      "content_type": "image/svg+xml",
+      "path": "images/tv.svg"
+    },
+    {
+      "id": "game",
+      "content_type": "image/svg+xml",
+      "path": "images/game.svg"
+    },
+    {
+      "id": "book",
+      "content_type": "image/svg+xml",
+      "path": "images/book.svg"
+    },
+    {
+      "id": "computer",
+      "content_type": "image/svg+xml",
+      "path": "images/computer.svg"
+    },
+    {
+      "id": "tablet",
+      "content_type": "image/svg+xml",
+      "path": "images/tablet.svg"
+    },
+    {
+      "id": "sports",
+      "content_type": "image/svg+xml",
+      "path": "images/sports.svg"
+    },
+    {
+      "id": "home",
+      "content_type": "image/svg+xml",
+      "path": "images/home.svg"
+    }
+  ]
+}

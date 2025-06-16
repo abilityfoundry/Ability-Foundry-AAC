@@ -1,0 +1,176 @@
+{
+  "format": "open-board-0.1",
+  "id": "food_drinks_board",
+  "locale": "en",
+  "name": "Food & Drinks",
+  "description": "Food and beverage options for daily communication",
+  "buttons": [
+    {
+      "id": "burger_button",
+      "label": "Burger",
+      "load_board": {
+        "id": "burger_options_board",
+        "name": "Burger Options",
+        "path": "burger_options.obf"
+      },
+      "image_id": "burger",
+      "background_color": "rgb(255, 228, 181)",
+      "border_color": "rgb(255, 140, 0)"
+    },
+    {
+      "id": "pizza_button",
+      "label": "Pizza",
+      "action": "pizza",
+      "image_id": "pizza",
+      "background_color": "rgb(255, 228, 181)",
+      "border_color": "rgb(255, 69, 0)"
+    },
+    {
+      "id": "sandwich_button",
+      "label": "Sandwich",
+      "action": "sandwich",
+      "image_id": "sandwich",
+      "background_color": "rgb(255, 228, 181)",
+      "border_color": "rgb(205, 133, 63)"
+    },
+    {
+      "id": "bread_button",
+      "label": "Bread",
+      "action": "bread",
+      "image_id": "bread",
+      "background_color": "rgb(255, 228, 181)",
+      "border_color": "rgb(210, 180, 140)"
+    },
+    {
+      "id": "apple_button",
+      "label": "Apple",
+      "action": "apple",
+      "image_id": "apple",
+      "background_color": "rgb(255, 228, 181)",
+      "border_color": "rgb(220, 20, 60)"
+    },
+    {
+      "id": "french_fries_button",
+      "label": "French Fries",
+      "action": "french fries",
+      "image_id": "french-fries",
+      "background_color": "rgb(255, 228, 181)",
+      "border_color": "rgb(255, 215, 0)"
+    },
+    {
+      "id": "water_button",
+      "label": "Water",
+      "action": "water",
+      "image_id": "water",
+      "background_color": "rgb(240, 248, 255)",
+      "border_color": "rgb(30, 144, 255)"
+    },
+    {
+      "id": "coffee_button",
+      "label": "Coffee",
+      "action": "coffee",
+      "image_id": "coffee",
+      "background_color": "rgb(240, 248, 255)",
+      "border_color": "rgb(139, 69, 19)"
+    },
+    {
+      "id": "milk_button",
+      "label": "Milk",
+      "action": "milk",
+      "image_id": "milk",
+      "background_color": "rgb(240, 248, 255)",
+      "border_color": "rgb(255, 255, 255)"
+    },
+    {
+      "id": "soda_button",
+      "label": "Soda",
+      "action": "soda",
+      "image_id": "soda",
+      "background_color": "rgb(240, 248, 255)",
+      "border_color": "rgb(255, 20, 147)"
+    },
+    {
+      "id": "back_button",
+      "label": "Back",
+      "action": "back",
+      "image_id": "home",
+      "background_color": "rgb(245, 245, 245)",
+      "border_color": "rgb(105, 105, 105)"
+    },
+    {
+      "id": "home_button",
+      "label": "Home",
+      "action": "home",
+      "image_id": "home",
+      "background_color": "rgb(245, 245, 245)",
+      "border_color": "rgb(105, 105, 105)"
+    }
+  ],
+  "grid": {
+    "rows": 4,
+    "columns": 3,
+    "order": [
+      ["burger_button", "pizza_button", "sandwich_button"],
+      ["bread_button", "apple_button", "french_fries_button"],
+      ["water_button", "coffee_button", "milk_button"],
+      ["soda_button", "back_button", "home_button"]
+    ]
+  },
+  "images": [
+    {
+      "id": "burger",
+      "content_type": "image/svg+xml",
+      "path": "images/burger.svg"
+    },
+    {
+      "id": "pizza",
+      "content_type": "image/svg+xml",
+      "path": "images/pizza.svg"
+    },
+    {
+      "id": "sandwich",
+      "content_type": "image/svg+xml",
+      "path": "images/sandwich.svg"
+    },
+    {
+      "id": "bread",
+      "content_type": "image/svg+xml",
+      "path": "images/bread.svg"
+    },
+    {
+      "id": "apple",
+      "content_type": "image/svg+xml",
+      "path": "images/apple.svg"
+    },
+    {
+      "id": "french-fries",
+      "content_type": "image/svg+xml",
+      "path": "images/french-fries.svg"
+    },
+    {
+      "id": "water",
+      "content_type": "image/svg+xml",
+      "path": "images/water.svg"
+    },
+    {
+      "id": "coffee",
+      "content_type": "image/svg+xml",
+      "path": "images/coffee.svg"
+    },
+    {
+      "id": "milk",
+      "content_type": "image/svg+xml",
+      "path": "images/milk.svg"
+    },
+    {
+      "id": "soda",
+      "content_type": "image/svg+xml",
+      "path": "images/soda.svg"
+    },
+    {
+      "id": "home",
+      "content_type": "image/svg+xml",
+      "path": "images/home.svg"
+    }
+  ]
+}

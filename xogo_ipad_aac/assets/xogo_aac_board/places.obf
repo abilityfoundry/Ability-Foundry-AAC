@@ -1,0 +1,146 @@
+{
+  "format": "open-board-0.1",
+  "id": "places_board",
+  "locale": "en",
+  "name": "Places",
+  "description": "Common places and locations",
+  "buttons": [
+    {
+      "id": "home_location_button",
+      "label": "Home",
+      "action": "I want to go home",
+      "image_id": "home-location",
+      "background_color": "rgb(240, 255, 240)",
+      "border_color": "rgb(34, 139, 34)"
+    },
+    {
+      "id": "school_button",
+      "label": "School",
+      "action": "I want to go to school",
+      "image_id": "school",
+      "background_color": "rgb(240, 255, 240)",
+      "border_color": "rgb(255, 215, 0)"
+    },
+    {
+      "id": "hospital_button",
+      "label": "Hospital",
+      "action": "I want to go to the hospital",
+      "image_id": "hospital",
+      "background_color": "rgb(240, 255, 240)",
+      "border_color": "rgb(220, 20, 60)"
+    },
+    {
+      "id": "store_button",
+      "label": "Store",
+      "action": "I want to go to the store",
+      "image_id": "store",
+      "background_color": "rgb(240, 255, 240)",
+      "border_color": "rgb(30, 144, 255)"
+    },
+    {
+      "id": "restaurant_button",
+      "label": "Restaurant",
+      "action": "I want to go to a restaurant",
+      "image_id": "restaurant",
+      "background_color": "rgb(240, 255, 240)",
+      "border_color": "rgb(255, 140, 0)"
+    },
+    {
+      "id": "park_button",
+      "label": "Park",
+      "action": "I want to go to the park",
+      "image_id": "park",
+      "background_color": "rgb(240, 255, 240)",
+      "border_color": "rgb(50, 205, 50)"
+    },
+    {
+      "id": "library_button",
+      "label": "Library",
+      "action": "I want to go to the library",
+      "image_id": "library",
+      "background_color": "rgb(240, 255, 240)",
+      "border_color": "rgb(139, 69, 19)"
+    },
+    {
+      "id": "bathroom_button",
+      "label": "Bathroom",
+      "action": "I need to go to the bathroom",
+      "image_id": "bathroom",
+      "background_color": "rgb(240, 255, 240)",
+      "border_color": "rgb(70, 130, 180)"
+    },
+    {
+      "id": "back_button",
+      "label": "Back",
+      "action": "back",
+      "image_id": "home",
+      "background_color": "rgb(245, 245, 245)",
+      "border_color": "rgb(105, 105, 105)"
+    },
+    {
+      "id": "home_button",
+      "label": "Home",
+      "action": "home",
+      "image_id": "home",
+      "background_color": "rgb(245, 245, 245)",
+      "border_color": "rgb(105, 105, 105)"
+    }
+  ],
+  "grid": {
+    "rows": 4,
+    "columns": 3,
+    "order": [
+      ["home_location_button", "school_button", "hospital_button"],
+      ["store_button", "restaurant_button", "park_button"],
+      ["library_button", "bathroom_button", null],
+      ["back_button", "home_button", null]
+    ]
+  },
+  "images": [
+    {
+      "id": "home-location",
+      "content_type": "image/svg+xml",
+      "path": "images/home-location.svg"
+    },
+    {
+      "id": "school",
+      "content_type": "image/svg+xml",
+      "path": "images/school.svg"
+    },
+    {
+      "id": "hospital",
+      "content_type": "image/svg+xml",
+      "path": "images/hospital.svg"
+    },
+    {
+      "id": "store",
+      "content_type": "image/svg+xml",
+      "path": "images/store.svg"
+    },
+    {
+      "id": "restaurant",
+      "content_type": "image/svg+xml",
+      "path": "images/restaurant.svg"
+    },
+    {
+      "id": "park",
+      "content_type": "image/svg+xml",
+      "path": "images/park.svg"
+    },
+    {
+      "id": "library",
+      "content_type": "image/svg+xml",
+      "path": "images/library.svg"
+    },
+    {
+      "id": "bathroom",
+      "content_type": "image/svg+xml",
+      "path": "images/bathroom.svg"
+    },
+    {
+      "id": "home",
+      "content_type": "image/svg+xml",
+      "path": "images/home.svg"
+    }
+  ]
+}

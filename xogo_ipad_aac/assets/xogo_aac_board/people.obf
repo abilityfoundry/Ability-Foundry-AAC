@@ -1,0 +1,146 @@
+{
+  "format": "open-board-0.1",
+  "id": "people_board",
+  "locale": "en",
+  "name": "People",
+  "description": "Family, friends, and important people",
+  "buttons": [
+    {
+      "id": "mom_button",
+      "label": "Mom",
+      "action": "I want Mom",
+      "image_id": "mom",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(199, 21, 133)"
+    },
+    {
+      "id": "dad_button",
+      "label": "Dad",
+      "action": "I want Dad",
+      "image_id": "dad",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(70, 130, 180)"
+    },
+    {
+      "id": "family_button",
+      "label": "Family",
+      "action": "I want my family",
+      "image_id": "family",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(255, 140, 0)"
+    },
+    {
+      "id": "friends_button",
+      "label": "Friends",
+      "action": "I want my friends",
+      "image_id": "friends",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(50, 205, 50)"
+    },
+    {
+      "id": "teacher_button",
+      "label": "Teacher",
+      "action": "I want my teacher",
+      "image_id": "teacher",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(255, 215, 0)"
+    },
+    {
+      "id": "nurse_people_button",
+      "label": "Nurse",
+      "action": "I want the nurse",
+      "image_id": "nurse",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(220, 20, 60)"
+    },
+    {
+      "id": "helper_button",
+      "label": "Helper",
+      "action": "I need a helper",
+      "image_id": "helper",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(138, 43, 226)"
+    },
+    {
+      "id": "caregiver_button",
+      "label": "Caregiver",
+      "action": "I want my caregiver",
+      "image_id": "caregiver",
+      "background_color": "rgb(255, 240, 245)",
+      "border_color": "rgb(30, 144, 255)"
+    },
+    {
+      "id": "back_button",
+      "label": "Back",
+      "action": "back",
+      "image_id": "home",
+      "background_color": "rgb(245, 245, 245)",
+      "border_color": "rgb(105, 105, 105)"
+    },
+    {
+      "id": "home_button",
+      "label": "Home",
+      "action": "home",
+      "image_id": "home",
+      "background_color": "rgb(245, 245, 245)",
+      "border_color": "rgb(105, 105, 105)"
+    }
+  ],
+  "grid": {
+    "rows": 4,
+    "columns": 3,
+    "order": [
+      ["mom_button", "dad_button", "family_button"],
+      ["friends_button", "teacher_button", "nurse_people_button"],
+      ["helper_button", "caregiver_button", null],
+      ["back_button", "home_button", null]
+    ]
+  },
+  "images": [
+    {
+      "id": "mom",
+      "content_type": "image/svg+xml",
+      "path": "images/mom.svg"
+    },
+    {
+      "id": "dad",
+      "content_type": "image/svg+xml",
+      "path": "images/dad.svg"
+    },
+    {
+      "id": "family",
+      "content_type": "image/svg+xml",
+      "path": "images/family.svg"
+    },
+    {
+      "id": "friends",
+      "content_type": "image/svg+xml",
+      "path": "images/friends.svg"
+    },
+    {
+      "id": "teacher",
+      "content_type": "image/svg+xml",
+      "path": "images/teacher.svg"
+    },
+    {
+      "id": "nurse",
+      "content_type": "image/svg+xml",
+      "path": "images/nurse.svg"
+    },
+    {
+      "id": "helper",
+      "content_type": "image/svg+xml",
+      "path": "images/helper.svg"
+    },
+    {
+      "id": "caregiver",
+      "content_type": "image/svg+xml",
+      "path": "images/caregiver.svg"
+    },
+    {
+      "id": "home",
+      "content_type": "image/svg+xml",
+      "path": "images/home.svg"
+    }
+  ]
+}

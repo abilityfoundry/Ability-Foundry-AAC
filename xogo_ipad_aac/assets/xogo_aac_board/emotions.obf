@@ -1,0 +1,146 @@
+{
+  "format": "open-board-0.1",
+  "id": "emotions_board",
+  "locale": "en",
+  "name": "Emotions",
+  "description": "Express feelings and emotions",
+  "buttons": [
+    {
+      "id": "happy_button",
+      "label": "Happy",
+      "action": "I am happy",
+      "image_id": "happy",
+      "background_color": "rgb(255, 255, 224)",
+      "border_color": "rgb(255, 215, 0)"
+    },
+    {
+      "id": "sad_button",
+      "label": "Sad",
+      "action": "I am sad",
+      "image_id": "sad",
+      "background_color": "rgb(173, 216, 230)",
+      "border_color": "rgb(70, 130, 180)"
+    },
+    {
+      "id": "angry_button",
+      "label": "Angry",
+      "action": "I am angry",
+      "image_id": "angry",
+      "background_color": "rgb(255, 182, 193)",
+      "border_color": "rgb(220, 20, 60)"
+    },
+    {
+      "id": "scared_button",
+      "label": "Scared",
+      "action": "I am scared",
+      "image_id": "scared",
+      "background_color": "rgb(221, 160, 221)",
+      "border_color": "rgb(148, 0, 211)"
+    },
+    {
+      "id": "excited_button",
+      "label": "Excited",
+      "action": "I am excited",
+      "image_id": "excited",
+      "background_color": "rgb(255, 228, 225)",
+      "border_color": "rgb(255, 69, 0)"
+    },
+    {
+      "id": "tired_button",
+      "label": "Tired",
+      "action": "I am tired",
+      "image_id": "tired",
+      "background_color": "rgb(230, 230, 250)",
+      "border_color": "rgb(128, 128, 128)"
+    },
+    {
+      "id": "calm_button",
+      "label": "Calm",
+      "action": "I am calm",
+      "image_id": "calm",
+      "background_color": "rgb(240, 255, 240)",
+      "border_color": "rgb(144, 238, 144)"
+    },
+    {
+      "id": "confused_button",
+      "label": "Confused",
+      "action": "I am confused",
+      "image_id": "confused",
+      "background_color": "rgb(255, 235, 205)",
+      "border_color": "rgb(255, 165, 0)"
+    },
+    {
+      "id": "back_button",
+      "label": "Back",
+      "action": "back",
+      "image_id": "home",
+      "background_color": "rgb(245, 245, 245)",
+      "border_color": "rgb(105, 105, 105)"
+    },
+    {
+      "id": "home_button",
+      "label": "Home",
+      "action": "home",
+      "image_id": "home",
+      "background_color": "rgb(245, 245, 245)",
+      "border_color": "rgb(105, 105, 105)"
+    }
+  ],
+  "grid": {
+    "rows": 4,
+    "columns": 3,
+    "order": [
+      ["happy_button", "sad_button", "angry_button"],
+      ["scared_button", "excited_button", "tired_button"],
+      ["calm_button", "confused_button", null],
+      ["back_button", "home_button", null]
+    ]
+  },
+  "images": [
+    {
+      "id": "happy",
+      "content_type": "image/svg+xml",
+      "path": "images/happy.svg"
+    },
+    {
+      "id": "sad",
+      "content_type": "image/svg+xml",
+      "path": "images/sad.svg"
+    },
+    {
+      "id": "angry",
+      "content_type": "image/svg+xml",
+      "path": "images/angry.svg"
+    },
+    {
+      "id": "scared",
+      "content_type": "image/svg+xml",
+      "path": "images/scared.svg"
+    },
+    {
+      "id": "excited",
+      "content_type": "image/svg+xml",
+      "path": "images/excited.svg"
+    },
+    {
+      "id": "tired",
+      "content_type": "image/svg+xml",
+      "path": "images/tired.svg"
+    },
+    {
+      "id": "calm",
+      "content_type": "image/svg+xml",
+      "path": "images/calm.svg"
+    },
+    {
+      "id": "confused",
+      "content_type": "image/svg+xml",
+      "path": "images/confused.svg"
+    },
+    {
+      "id": "home",
+      "content_type": "image/svg+xml",
+      "path": "images/home.svg"
+    }
+  ]
+}
