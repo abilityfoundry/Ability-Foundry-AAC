@@ -38,7 +38,7 @@ class _HomePageState extends State<HomePage> {
   String _selectedBoardPath = 'assets/boards/food_drinks.obf';
   String _selectedFolderPath = 'assets/boards';
   String? _selectedNavLabel = 'Food & Drink';
-  BoardImportResult? _lastImport;
+  List<BoardImportResult> _importedBoards = [];
 
   // edit-mode flag
   bool _isEditMode = false;
@@ -60,7 +60,6 @@ class _HomePageState extends State<HomePage> {
     'Medication': 'assets/boards/medication.obf',
     'Play': 'assets/boards/play.obf',
     'Personal Care': 'assets/boards/personal_care.obf',
-    'Imported': 'assets/boards/import.obf',
   };
 
   // ← Add this “version” counter:
@@ -71,9 +70,83 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _initTts();
+    _loadImportedBoards();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       FocusScope.of(context).requestFocus(_focusNode);
     });
+  }
+
+  /// Load imported boards from storage
+  Future<void> _loadImportedBoards() async {
+    try {
+      debugPrint('🔄 Loading imported boards...');
+      final boards = await BoardImporter.getImportedBoards();
+      debugPrint('🔄 Loaded ${boards.length} imported boards');
+      setState(() {
+        _importedBoards = boards;
+      });
+    } catch (e) {
+      debugPrint('❌ Error loading imported boards: $e');
+      // Continue with empty list rather than crashing
+      setState(() {
+        _importedBoards = [];
+      });
+    }
+  }
+
+  /// Delete an imported board
+  Future<void> _deleteImportedBoard(String boardId, String boardName) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.black87,
+        title: const Text('Delete Board', style: TextStyle(color: Colors.white)),
+        content: Text(
+          'Are you sure you want to delete "$boardName"? This action cannot be undone.',
+          style: const TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      final success = await BoardImporter.deleteImportedBoard(boardId);
+      if (success) {
+        await _loadImportedBoards();
+        
+        // If the deleted board was selected, switch to default
+        if (_selectedNavLabel == boardName) {
+          setState(() {
+            _selectedNavLabel = 'Food & Drink';
+            _selectedFolderPath = 'assets/boards';
+            _selectedBoardPath = 'assets/boards/food_drinks.obf';
+          });
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Deleted "$boardName"'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to delete board'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _initTts() async {
@@ -195,18 +268,80 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void _importNewBoard() {
-    BoardImporter.importBoard(context).then((res) {
+  Future<void> _importNewBoard() async {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const AlertDialog(
+        backgroundColor: Colors.black87,
+        content: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(width: 20),
+            Text("Importing board...", style: TextStyle(color: Colors.white)),
+          ],
+        ),
+      ),
+    );
+
+    try {
+      debugPrint('🚀 Starting board import...');
+      
+      // Add timeout to prevent hanging forever
+      final res = await BoardImporter.importBoard(context).timeout(
+        const Duration(seconds: 30),
+        onTimeout: () {
+          debugPrint('⏰ Import timed out after 30 seconds');
+          return null;
+        },
+      );
+      
+      debugPrint('🎯 Import method returned: ${res != null ? "success" : "null/failed"}');
+      
+      if (!mounted) return;
+      Navigator.pop(context); // dismiss dialog
+
       if (res != null) {
+        debugPrint('🔄 Refreshing imported boards list...');
+        // Refresh imported boards list
+        await _loadImportedBoards();
+        
+        debugPrint('🎯 Auto-selecting newly imported board: ${res.name}');
+        // Auto-select the newly imported board
         setState(() {
-          _lastImport = res;
-          _selectedNavLabel = 'Imported';
+          _selectedNavLabel = res.name;
           _selectedFolderPath = res.folderPath;
           _selectedBoardPath = res.obfPath;
-          // Board will automatically reload with new path
         });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Successfully imported "${res.name}"'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } else {
+        debugPrint('❌ Import failed or was cancelled');
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Import failed or timed out'),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
-    });
+    } catch (e) {
+      debugPrint('💥 Import error: $e');
+      if (!mounted) return;
+      Navigator.pop(context); // dismiss dialog
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Import error: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   /// Toggle “edit mode” on/off.
@@ -255,38 +390,40 @@ class _HomePageState extends State<HomePage> {
         return FontAwesomeIcons.gamepad;
       case 'Personal Care':
         return FontAwesomeIcons.shower;
-      case 'Imported':
-        return FontAwesomeIcons.fileImport;
       default:
+        // Check if it's an imported board
+        final matchingBoards = _importedBoards.where((b) => b.name == label);
+        if (matchingBoards.isNotEmpty) {
+          return FontAwesomeIcons.fileImport;
+        }
         return Icons.circle;
     }
   }
 
   void _onNavTap(String label) {
-    if (label == 'Imported') {
-      if (_lastImport != null) {
-        setState(() {
-          _selectedNavLabel = 'Imported';
-          _selectedFolderPath = _lastImport!.folderPath;
-          _selectedBoardPath = _lastImport!.obfPath;
-          // Board will automatically reload with new path
-        });
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No board imported yet. Use Settings → Import.'),
-          ),
-        );
-      }
+    // Check if it's an imported board
+    final matchingBoards = _importedBoards.where((b) => b.name == label);
+    if (matchingBoards.isNotEmpty) {
+      final importedBoard = matchingBoards.first;
+      setState(() {
+        _selectedNavLabel = label;
+        _selectedFolderPath = importedBoard.folderPath;
+        _selectedBoardPath = importedBoard.obfPath;
+        // Board will automatically reload with new path
+      });
       return;
     }
-    final path = _boardPaths[label]!;
-    setState(() {
-      _selectedNavLabel = label;
-      _selectedFolderPath = 'assets/boards';
-      _selectedBoardPath = path;
-      // Board will automatically reload with new path
-    });
+    
+    // Handle built-in boards
+    final path = _boardPaths[label];
+    if (path != null) {
+      setState(() {
+        _selectedNavLabel = label;
+        _selectedFolderPath = 'assets/boards';
+        _selectedBoardPath = path;
+        // Board will automatically reload with new path
+      });
+    }
   }
 
   @override
@@ -331,16 +468,21 @@ class _HomePageState extends State<HomePage> {
                             child: ListView(
                               physics: const BouncingScrollPhysics(),
                               children: [
+                                // Built-in boards
                                 _navButton("Food & Drink"),
                                 _navButton("Medication"),
                                 _navButton("Play"),
                                 _navButton("Personal Care"),
+                                
+                                // Settings button
                                 SettingsButton(
                                   onImport: _importNewBoard,
                                   onToggleEditMode: _toggleEditMode,
                                   onTextColor: _chooseTextColor,
                                 ),
-                                _navButton("Imported"),
+                                
+                                // Imported boards (dynamically generated)
+                                ..._importedBoards.map((board) => _importedBoardNavButton(board)),
                               ],
                             ),
                           ),
@@ -528,6 +670,56 @@ class _HomePageState extends State<HomePage> {
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _importedBoardNavButton(BoardImportResult board) {
+    final selected = _selectedNavLabel == board.name;
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      child: ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          foregroundColor: Colors.white,
+          backgroundColor: selected ? const Color(0xFF574CD5) : Colors.black26,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(selected ? 20 : 8),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 10),
+        ),
+        onPressed: () => _onNavTap(board.name),
+        child: Row(
+          children: [
+            Icon(FontAwesomeIcons.fileImport, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                board.name,
+                style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: () => _deleteImportedBoard(board.id, board.name),
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Colors.red.withOpacity(0.7),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Icon(
+                  Icons.delete,
+                  size: 16,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],
