@@ -484,6 +484,8 @@ class _HomePageState extends State<HomePage> {
 
                                 // 2) If changes were made, refresh the current board without losing navigation
                                 if (changed == true) {
+                                  // Small delay to ensure file operations complete before refresh
+                                  await Future.delayed(const Duration(milliseconds: 100));
                                   _boardViewerKey.currentState?.refreshCurrentBoard();
                                 }
                               },

@@ -433,4 +433,42 @@ class BoardEditor {
     await file.writeAsString(updatedJson);
     debugPrint('✅ deleteButton: Wrote updated JSON to $obfPath');
   }
+
+  /// Update the grid order in the OBF file to reflect drag-and-drop rearrangement
+  static Future<void> reorderGrid({
+    required String obfPath,
+    required List<List<dynamic>> newGridOrder,
+  }) async {
+    debugPrint('🔄 reorderGrid called for $obfPath');
+
+    final file = File(obfPath);
+    if (!await file.exists()) {
+      throw Exception('Board file not found at: $obfPath');
+    }
+
+    // 1) Read the existing JSON
+    final contents = await file.readAsString();
+    Map<String, dynamic> data;
+    try {
+      data = json.decode(contents) as Map<String, dynamic>;
+    } catch (e) {
+      throw Exception('Failed to parse JSON in $obfPath: $e');
+    }
+
+    // 2) Validate grid structure
+    if (data['grid'] is! Map<String, dynamic>) {
+      throw Exception('Invalid board format: missing "grid" object.');
+    }
+    final grid = data['grid'] as Map<String, dynamic>;
+
+    // 3) Update the grid order
+    grid['order'] = newGridOrder;
+    debugPrint('🔄 Updated grid order with ${newGridOrder.length} rows');
+
+    // 4) Write updated JSON back to disk
+    final encoder = const JsonEncoder.withIndent('  ');
+    final updatedJson = encoder.convert(data);
+    await file.writeAsString(updatedJson);
+    debugPrint('✅ reorderGrid: Wrote updated JSON to $obfPath');
+  }
 }

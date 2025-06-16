@@ -21,6 +21,18 @@ class EditableBoardButton extends StatelessWidget {
   /// Tapping the pencil (only shown when isEditMode) triggers [onEditTap]
   final VoidCallback onEditTap;
 
+  /// Start long press (shows darkening after 1 second)
+  final VoidCallback? onLongPressStart;
+
+  /// Cancel long press (if released before drag starts)  
+  final VoidCallback? onLongPressCancel;
+
+  /// Update drag position during dragging
+  final void Function(Offset)? onDragUpdate;
+
+  /// End drag operation
+  final VoidCallback? onDragEnd;
+
   const EditableBoardButton({
     Key? key,
     required this.label,
@@ -31,12 +43,28 @@ class EditableBoardButton extends StatelessWidget {
     required this.isEditMode,
     required this.onTap,
     required this.onEditTap,
+    this.onLongPressStart,
+    this.onLongPressCancel,
+    this.onDragUpdate,
+    this.onDragEnd,
   }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
+      onLongPressStart: isEditMode && onLongPressStart != null 
+          ? (details) => onLongPressStart!()
+          : null,
+      onLongPressCancel: isEditMode && onLongPressCancel != null
+          ? () => onLongPressCancel!()
+          : null,
+      onLongPressMoveUpdate: isEditMode && onDragUpdate != null
+          ? (details) => onDragUpdate!(details.globalPosition)
+          : null,
+      onLongPressEnd: isEditMode && onDragEnd != null
+          ? (details) => onDragEnd!()
+          : null,
       child: Card(
         color: backgroundColor,
         margin: const EdgeInsets.all(4),
