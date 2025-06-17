@@ -13,6 +13,8 @@ import 'package:path_provider/path_provider.dart';
 
 import 'package:xogo_ipad_aac/aac/import_board.dart';
 import 'package:xogo_ipad_aac/aac/editable_open_board_aac_viewer.dart';
+import 'package:xogo_ipad_aac/aac/navigation_item.dart';
+import 'package:xogo_ipad_aac/aac/xogo_aac_board_service.dart';
 import 'package:xogo_ipad_aac/edit_mode_sheet.dart';
 import 'package:xogo_ipad_aac/keyboard_page/custom_keyboard_page.dart';
 import 'package:xogo_ipad_aac/login_window.dart';
@@ -35,10 +37,14 @@ class _HomePageState extends State<HomePage> {
   bool _isSpeaking = false;
 
   // board selection
-  String _selectedBoardPath = 'assets/boards/food_drinks.obf';
-  String _selectedFolderPath = 'assets/boards';
-  String? _selectedNavLabel = 'Food & Drink';
+  String _selectedBoardPath = 'assets/xogo_aac_board/food_drinks.obf';
+  String _selectedFolderPath = 'assets/xogo_aac_board';
+  NavigationItem? _selectedNavItem;
+  
+  // navigation items
+  List<NavigationItem> _builtInNavItems = [];
   List<BoardImportResult> _importedBoards = [];
+  bool _navigationLoaded = false;
 
   // edit-mode flag
   bool _isEditMode = false;
@@ -55,12 +61,7 @@ class _HomePageState extends State<HomePage> {
     "No"
   ];
 
-  final Map<String, String> _boardPaths = {
-    'Food & Drink': 'assets/boards/food_drinks.obf',
-    'Medication': 'assets/boards/medication.obf',
-    'Play': 'assets/boards/play.obf',
-    'Personal Care': 'assets/boards/personal_care.obf',
-  };
+  // Removed _boardPaths - now using dynamic navigation from XogoAACBoardService
 
   // ← Add this “version” counter:
   // GlobalKey to access the board viewer for refresh
@@ -70,10 +71,40 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _initTts();
+    _loadNavigation();
     _loadImportedBoards();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       FocusScope.of(context).requestFocus(_focusNode);
     });
+  }
+
+  /// Load navigation items from XogoAACBoardService
+  Future<void> _loadNavigation() async {
+    try {
+      debugPrint('🔄 Loading built-in navigation items...');
+      final navItems = await XogoAACBoardService.loadMainNavigationItems();
+      
+      setState(() {
+        _builtInNavItems = navItems;
+        _navigationLoaded = true;
+        
+        // Auto-select the first navigation item if none selected
+        if (_selectedNavItem == null && navItems.isNotEmpty) {
+          _selectedNavItem = navItems.first;
+          _selectedBoardPath = navItems.first.boardPath;
+          _selectedFolderPath = navItems.first.folderPath;
+        }
+      });
+      
+      debugPrint('✅ Loaded ${navItems.length} navigation items');
+    } catch (e) {
+      debugPrint('❌ Error loading navigation: $e');
+      // Set fallback navigation
+      setState(() {
+        _builtInNavItems = [];
+        _navigationLoaded = true;
+      });
+    }
   }
 
   /// Load imported boards from storage
@@ -123,12 +154,15 @@ class _HomePageState extends State<HomePage> {
       if (success) {
         await _loadImportedBoards();
         
-        // If the deleted board was selected, switch to default
-        if (_selectedNavLabel == boardName) {
+        // If the deleted board was selected, switch to first built-in navigation item
+        if (_selectedNavItem != null && !_selectedNavItem!.isBuiltIn && 
+            _selectedNavItem!.label == boardName) {
           setState(() {
-            _selectedNavLabel = 'Food & Drink';
-            _selectedFolderPath = 'assets/boards';
-            _selectedBoardPath = 'assets/boards/food_drinks.obf';
+            if (_builtInNavItems.isNotEmpty) {
+              _selectedNavItem = _builtInNavItems.first;
+              _selectedFolderPath = _builtInNavItems.first.folderPath;
+              _selectedBoardPath = _builtInNavItems.first.boardPath;
+            }
           });
         }
 
@@ -310,7 +344,13 @@ class _HomePageState extends State<HomePage> {
         debugPrint('🎯 Auto-selecting newly imported board: ${res.name}');
         // Auto-select the newly imported board
         setState(() {
-          _selectedNavLabel = res.name;
+          _selectedNavItem = NavigationItem(
+            id: res.id,
+            label: res.name,
+            boardPath: res.obfPath,
+            folderPath: res.folderPath,
+            isBuiltIn: false,
+          );
           _selectedFolderPath = res.folderPath;
           _selectedBoardPath = res.obfPath;
         });
@@ -380,50 +420,42 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  IconData _getIconForLabel(String label) {
-    switch (label) {
-      case 'Food & Drink':
-        return FontAwesomeIcons.utensils;
-      case 'Medication':
-        return FontAwesomeIcons.pills;
-      case 'Play':
-        return FontAwesomeIcons.gamepad;
-      case 'Personal Care':
-        return FontAwesomeIcons.shower;
-      default:
-        // Check if it's an imported board
-        final matchingBoards = _importedBoards.where((b) => b.name == label);
-        if (matchingBoards.isNotEmpty) {
-          return FontAwesomeIcons.fileImport;
-        }
-        return Icons.circle;
+  IconData _getIconForNavigationItem(NavigationItem item) {
+    if (item.isBuiltIn) {
+      // Use XogoAACBoardService to get appropriate icon
+      return XogoAACBoardService.getIconForNavigationItem(item);
+    } else {
+      // Imported board
+      return FontAwesomeIcons.fileImport;
     }
   }
 
-  void _onNavTap(String label) {
-    // Check if it's an imported board
-    final matchingBoards = _importedBoards.where((b) => b.name == label);
-    if (matchingBoards.isNotEmpty) {
-      final importedBoard = matchingBoards.first;
-      setState(() {
-        _selectedNavLabel = label;
-        _selectedFolderPath = importedBoard.folderPath;
-        _selectedBoardPath = importedBoard.obfPath;
-        // Board will automatically reload with new path
-      });
-      return;
-    }
-    
-    // Handle built-in boards
-    final path = _boardPaths[label];
-    if (path != null) {
-      setState(() {
-        _selectedNavLabel = label;
-        _selectedFolderPath = 'assets/boards';
-        _selectedBoardPath = path;
-        // Board will automatically reload with new path
-      });
-    }
+  IconData _getIconForImportedBoard(BoardImportResult board) {
+    return FontAwesomeIcons.fileImport;
+  }
+
+  void _onNavItemTap(NavigationItem item) {
+    setState(() {
+      _selectedNavItem = item;
+      _selectedFolderPath = item.folderPath;
+      _selectedBoardPath = item.boardPath;
+      // Board will automatically reload with new path
+    });
+  }
+
+  void _onImportedBoardTap(BoardImportResult board) {
+    setState(() {
+      _selectedNavItem = NavigationItem(
+        id: board.id,
+        label: board.name,
+        boardPath: board.obfPath,
+        folderPath: board.folderPath,
+        isBuiltIn: false,
+      );
+      _selectedFolderPath = board.folderPath;
+      _selectedBoardPath = board.obfPath;
+      // Board will automatically reload with new path
+    });
   }
 
   @override
@@ -468,11 +500,11 @@ class _HomePageState extends State<HomePage> {
                             child: ListView(
                               physics: const BouncingScrollPhysics(),
                               children: [
-                                // Built-in boards
-                                _navButton("Food & Drink"),
-                                _navButton("Medication"),
-                                _navButton("Play"),
-                                _navButton("Personal Care"),
+                                // Built-in navigation items (dynamic from xogo_aac_board)
+                                if (_navigationLoaded) ...[
+                                  ..._builtInNavItems.map((item) => _builtInNavButton(item)),
+                                ] else
+                                  const CircularProgressIndicator(),
                                 
                                 // Settings button
                                 SettingsButton(
@@ -645,8 +677,8 @@ class _HomePageState extends State<HomePage> {
       );
   }
 
-  Widget _navButton(String label) {
-    final selected = _selectedNavLabel == label;
+  Widget _builtInNavButton(NavigationItem item) {
+    final selected = _selectedNavItem?.id == item.id;
     return Container(
       margin: const EdgeInsets.only(top: 8),
       child: ElevatedButton(
@@ -658,20 +690,36 @@ class _HomePageState extends State<HomePage> {
           ),
           padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 10),
         ),
-        onPressed: () => _onNavTap(label),
+        onPressed: () => _onNavItemTap(item),
         child: Row(
           children: [
-            Icon(_getIconForLabel(label), size: 20),
+            Icon(_getIconForNavigationItem(item), size: 20),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                label,
+                item.label,
                 style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: Colors.white),
               ),
             ),
+            // Edit icon in edit mode
+            if (_isEditMode) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withOpacity(0.7),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Icon(
+                  Icons.edit,
+                  size: 16,
+                  color: Colors.white,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -679,7 +727,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _importedBoardNavButton(BoardImportResult board) {
-    final selected = _selectedNavLabel == board.name;
+    final selected = _selectedNavItem?.id == board.id && !(_selectedNavItem?.isBuiltIn ?? true);
     return Container(
       margin: const EdgeInsets.only(top: 8),
       child: ElevatedButton(
@@ -691,10 +739,10 @@ class _HomePageState extends State<HomePage> {
           ),
           padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 10),
         ),
-        onPressed: () => _onNavTap(board.name),
+        onPressed: () => _onImportedBoardTap(board),
         child: Row(
           children: [
-            Icon(FontAwesomeIcons.fileImport, size: 20),
+            Icon(_getIconForImportedBoard(board), size: 20),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -706,6 +754,22 @@ class _HomePageState extends State<HomePage> {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
+            // Edit icon in edit mode
+            if (_isEditMode) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withOpacity(0.7),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Icon(
+                  Icons.edit,
+                  size: 16,
+                  color: Colors.white,
+                ),
+              ),
+            ],
             const SizedBox(width: 8),
             GestureDetector(
               onTap: () => _deleteImportedBoard(board.id, board.name),

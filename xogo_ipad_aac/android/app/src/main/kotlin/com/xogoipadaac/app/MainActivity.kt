@@ -1,4 +1,4 @@
-package com.example.xogo_ipad_aac
+package com.xogoipadaac.app
 
 import io.flutter.embedding.android.FlutterActivity
 

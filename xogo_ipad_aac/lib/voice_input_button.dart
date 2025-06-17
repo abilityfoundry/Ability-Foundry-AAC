@@ -19,7 +19,7 @@ class VoiceInputButton extends StatefulWidget {
 }
 
 class _VoiceInputButtonState extends State<VoiceInputButton> {
-  final Record _audioRecorder = Record();
+  final AudioRecorder _audioRecorder = AudioRecorder();
   bool _isRecording = false;
   String? _audioPath; // path to the recorded file
 
@@ -53,10 +53,12 @@ class _VoiceInputButtonState extends State<VoiceInputButton> {
 
         // Start recording
         await _audioRecorder.start(
-          path: _audioPath,
-          encoder: AudioEncoder.aacLc,
-          bitRate: 128000,
-          samplingRate: 44100,
+          const RecordConfig(
+            encoder: AudioEncoder.aacLc,
+            bitRate: 128000,
+            sampleRate: 44100,
+          ),
+          path: _audioPath!,
         );
 
         setState(() => _isRecording = true);
