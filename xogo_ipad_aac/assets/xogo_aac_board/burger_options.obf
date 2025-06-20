@@ -36,22 +36,6 @@
       "image_id": "burger",
       "background_color": "rgb(255, 228, 181)",
       "border_color": "rgb(205, 133, 63)"
-    },
-    {
-      "id": "back_button",
-      "label": "Back",
-      "action": "back",
-      "image_id": "home",
-      "background_color": "rgb(245, 245, 245)",
-      "border_color": "rgb(105, 105, 105)"
-    },
-    {
-      "id": "home_button",
-      "label": "Home",
-      "action": "home",
-      "image_id": "home",
-      "background_color": "rgb(245, 245, 245)",
-      "border_color": "rgb(105, 105, 105)"
     }
   ],
   "grid": {
@@ -59,7 +43,7 @@
     "columns": 3,
     "order": [
       ["cheeseburger_button", "veggie_burger_button", "chicken_burger_button"],
-      ["plain_burger_button", "back_button", "home_button"]
+      ["plain_burger_button", null, null]
     ]
   },
   "images": [
@@ -82,11 +66,6 @@
       "id": "burger",
       "content_type": "image/svg+xml",
       "path": "images/burger.svg"
-    },
-    {
-      "id": "home",
-      "content_type": "image/svg+xml",
-      "path": "images/home.svg"
     }
   ]
 }

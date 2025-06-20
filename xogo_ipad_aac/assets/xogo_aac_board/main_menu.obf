@@ -88,14 +88,6 @@
       "image_id": "communication",
       "background_color": "rgb(248, 248, 255)",
       "border_color": "rgb(138, 43, 226)"
-    },
-    {
-      "id": "home_button",
-      "label": "Home",
-      "action": "home",
-      "image_id": "home",
-      "background_color": "rgb(245, 245, 245)",
-      "border_color": "rgb(105, 105, 105)"
     }
   ],
   "grid": {
@@ -104,7 +96,7 @@
     "order": [
       ["food_drinks_button", "medications_button", "emotions_button"],
       ["entertainment_button", "places_button", "people_button"],
-      ["communication_button", "home_button", null]
+      ["communication_button", null, null]
     ]
   },
   "images": [
@@ -142,11 +134,6 @@
       "id": "communication",
       "content_type": "image/svg+xml",
       "path": "images/communication.svg"
-    },
-    {
-      "id": "home",
-      "content_type": "image/svg+xml",
-      "path": "images/home.svg"
     }
   ]
 }

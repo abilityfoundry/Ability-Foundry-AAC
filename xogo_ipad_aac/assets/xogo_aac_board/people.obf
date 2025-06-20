@@ -68,32 +68,15 @@
       "image_id": "caregiver",
       "background_color": "rgb(255, 240, 245)",
       "border_color": "rgb(30, 144, 255)"
-    },
-    {
-      "id": "back_button",
-      "label": "Back",
-      "action": "back",
-      "image_id": "home",
-      "background_color": "rgb(245, 245, 245)",
-      "border_color": "rgb(105, 105, 105)"
-    },
-    {
-      "id": "home_button",
-      "label": "Home",
-      "action": "home",
-      "image_id": "home",
-      "background_color": "rgb(245, 245, 245)",
-      "border_color": "rgb(105, 105, 105)"
     }
   ],
   "grid": {
-    "rows": 4,
+    "rows": 3,
     "columns": 3,
     "order": [
       ["mom_button", "dad_button", "family_button"],
       ["friends_button", "teacher_button", "nurse_people_button"],
-      ["helper_button", "caregiver_button", null],
-      ["back_button", "home_button", null]
+      ["helper_button", "caregiver_button", null]
     ]
   },
   "images": [
@@ -136,11 +119,6 @@
       "id": "caregiver",
       "content_type": "image/svg+xml",
       "path": "images/caregiver.svg"
-    },
-    {
-      "id": "home",
-      "content_type": "image/svg+xml",
-      "path": "images/home.svg"
     }
   ]
 }

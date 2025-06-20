@@ -68,32 +68,15 @@
       "image_id": "confused",
       "background_color": "rgb(255, 235, 205)",
       "border_color": "rgb(255, 165, 0)"
-    },
-    {
-      "id": "back_button",
-      "label": "Back",
-      "action": "back",
-      "image_id": "home",
-      "background_color": "rgb(245, 245, 245)",
-      "border_color": "rgb(105, 105, 105)"
-    },
-    {
-      "id": "home_button",
-      "label": "Home",
-      "action": "home",
-      "image_id": "home",
-      "background_color": "rgb(245, 245, 245)",
-      "border_color": "rgb(105, 105, 105)"
     }
   ],
   "grid": {
-    "rows": 4,
+    "rows": 3,
     "columns": 3,
     "order": [
       ["happy_button", "sad_button", "angry_button"],
       ["scared_button", "excited_button", "tired_button"],
-      ["calm_button", "confused_button", null],
-      ["back_button", "home_button", null]
+      ["calm_button", "confused_button", null]
     ]
   },
   "images": [
@@ -136,11 +119,6 @@
       "id": "confused",
       "content_type": "image/svg+xml",
       "path": "images/confused.svg"
-    },
-    {
-      "id": "home",
-      "content_type": "image/svg+xml",
-      "path": "images/home.svg"
     }
   ]
 }

@@ -68,32 +68,15 @@
       "image_id": "sports",
       "background_color": "rgb(240, 248, 255)",
       "border_color": "rgb(34, 139, 34)"
-    },
-    {
-      "id": "back_button",
-      "label": "Back",
-      "action": "back",
-      "image_id": "home",
-      "background_color": "rgb(245, 245, 245)",
-      "border_color": "rgb(105, 105, 105)"
-    },
-    {
-      "id": "home_button",
-      "label": "Home",
-      "action": "home",
-      "image_id": "home",
-      "background_color": "rgb(245, 245, 245)",
-      "border_color": "rgb(105, 105, 105)"
     }
   ],
   "grid": {
-    "rows": 4,
+    "rows": 3,
     "columns": 3,
     "order": [
       ["music_button", "movie_button", "tv_button"],
       ["game_button", "book_button", "computer_button"],
-      ["tablet_button", "sports_button", null],
-      ["back_button", "home_button", null]
+      ["tablet_button", "sports_button", null]
     ]
   },
   "images": [
@@ -136,11 +119,6 @@
       "id": "sports",
       "content_type": "image/svg+xml",
       "path": "images/sports.svg"
-    },
-    {
-      "id": "home",
-      "content_type": "image/svg+xml",
-      "path": "images/home.svg"
     }
   ]
 }

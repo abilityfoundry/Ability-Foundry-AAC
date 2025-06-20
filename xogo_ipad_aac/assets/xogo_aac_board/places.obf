@@ -68,32 +68,15 @@
       "image_id": "bathroom",
       "background_color": "rgb(240, 255, 240)",
       "border_color": "rgb(70, 130, 180)"
-    },
-    {
-      "id": "back_button",
-      "label": "Back",
-      "action": "back",
-      "image_id": "home",
-      "background_color": "rgb(245, 245, 245)",
-      "border_color": "rgb(105, 105, 105)"
-    },
-    {
-      "id": "home_button",
-      "label": "Home",
-      "action": "home",
-      "image_id": "home",
-      "background_color": "rgb(245, 245, 245)",
-      "border_color": "rgb(105, 105, 105)"
     }
   ],
   "grid": {
-    "rows": 4,
+    "rows": 3,
     "columns": 3,
     "order": [
       ["home_location_button", "school_button", "hospital_button"],
       ["store_button", "restaurant_button", "park_button"],
-      ["library_button", "bathroom_button", null],
-      ["back_button", "home_button", null]
+      ["library_button", "bathroom_button", null]
     ]
   },
   "images": [
@@ -136,11 +119,6 @@
       "id": "bathroom",
       "content_type": "image/svg+xml",
       "path": "images/bathroom.svg"
-    },
-    {
-      "id": "home",
-      "content_type": "image/svg+xml",
-      "path": "images/home.svg"
     }
   ]
 }

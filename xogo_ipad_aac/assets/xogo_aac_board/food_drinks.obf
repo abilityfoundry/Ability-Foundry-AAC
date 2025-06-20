@@ -88,22 +88,6 @@
       "image_id": "soda",
       "background_color": "rgb(240, 248, 255)",
       "border_color": "rgb(255, 20, 147)"
-    },
-    {
-      "id": "back_button",
-      "label": "Back",
-      "action": "back",
-      "image_id": "home",
-      "background_color": "rgb(245, 245, 245)",
-      "border_color": "rgb(105, 105, 105)"
-    },
-    {
-      "id": "home_button",
-      "label": "Home",
-      "action": "home",
-      "image_id": "home",
-      "background_color": "rgb(245, 245, 245)",
-      "border_color": "rgb(105, 105, 105)"
     }
   ],
   "grid": {
@@ -113,7 +97,7 @@
       ["burger_button", "pizza_button", "sandwich_button"],
       ["bread_button", "apple_button", "french_fries_button"],
       ["water_button", "coffee_button", "milk_button"],
-      ["soda_button", "back_button", "home_button"]
+      ["soda_button", null, null]
     ]
   },
   "images": [
@@ -166,11 +150,6 @@
       "id": "soda",
       "content_type": "image/svg+xml",
       "path": "images/soda.svg"
-    },
-    {
-      "id": "home",
-      "content_type": "image/svg+xml",
-      "path": "images/home.svg"
     }
   ]
 }
