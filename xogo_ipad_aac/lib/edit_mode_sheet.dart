@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:xogo_ipad_aac/aac/board_editor.dart';
 
-/// A bottom‐sheet widget for editing a single AAC button’s properties.
+/// A bottom‐sheet widget for editing a single AAC button's properties.
 /// Supports renaming the button and changing its icon.
 class EditModeSheet extends StatefulWidget {
   final String initialName;
@@ -17,12 +17,16 @@ class EditModeSheet extends StatefulWidget {
   /// The unique ID of the button being edited (must match the "id" field in JSON)
   final String buttonId;
 
+  /// Optional folder path to load additional icons from (for navigation buttons)
+  final String? folderPath;
+
   const EditModeSheet({
     Key? key,
     required this.initialName,
     required this.initialIconPath,
     required this.obfPath,
     required this.buttonId,
+    this.folderPath,
   }) : super(key: key);
 
   @override
@@ -48,108 +52,210 @@ class _EditModeSheetState extends State<EditModeSheet> {
         setState(() => _searchQuery = _searchController.text.toLowerCase());
       });
     _allIcons = <String>{};
-    _loadAssetManifest();
+    _loadAllIcons();
 
     // Start with whatever icon the board JSON already had
     _selectedIconPath = widget.initialIconPath;
     debugPrint('▶️ EditModeSheet opened. initialIconPath="$_selectedIconPath"');
   }
 
-  Future<void> _loadAssetManifest() async {
-    final manifest = await rootBundle.loadString('AssetManifest.json');
-    final Map<String, dynamic> map = json.decode(manifest);
-    final icons = map.keys
-        .where((k) => k.startsWith('assets/svgs/') && k.endsWith('.svg'))
-        .toSet();
+  Future<void> _loadAllIcons() async {
+    final allIcons = <String>{};
+    
+    // 1. Load icons from asset manifest (for backwards compatibility)
+    try {
+      final manifest = await rootBundle.loadString('AssetManifest.json');
+      final Map<String, dynamic> map = json.decode(manifest);
+      final assetIcons = map.keys
+          .where((k) => k.startsWith('assets/svgs/') && k.endsWith('.svg'))
+          .toSet();
+      allIcons.addAll(assetIcons);
+      debugPrint('🔍 Found ${assetIcons.length} SVG icons in asset manifest');
+    } catch (e) {
+      debugPrint('⚠️ Could not load asset manifest: $e');
+    }
+    
+    // 2. Load icons from board's images directory (for navigation buttons)
+    if (widget.folderPath != null) {
+      try {
+        final imagesDir = Directory('${widget.folderPath}/images');
+        if (await imagesDir.exists()) {
+          final imageFiles = await imagesDir.list().toList();
+          for (final file in imageFiles) {
+            if (file is File) {
+              final filename = file.path.split('/').last;
+              if (filename.toLowerCase().endsWith('.svg') || 
+                  filename.toLowerCase().endsWith('.png') ||
+                  filename.toLowerCase().endsWith('.jpg') ||
+                  filename.toLowerCase().endsWith('.jpeg')) {
+                allIcons.add('images/$filename');
+              }
+            }
+          }
+          debugPrint('🔍 Found ${imageFiles.length} images in board folder');
+        }
+      } catch (e) {
+        debugPrint('⚠️ Could not load board images: $e');
+      }
+    }
 
-    debugPrint('🔍 Found ${icons.length} SVG icons in asset manifest');
-    setState(() => _allIcons = icons);
+    if (mounted) {
+      setState(() => _allIcons = allIcons);
+    }
+    debugPrint('🎨 Total icons available: ${allIcons.length}');
   }
 
   Widget _buildPreviewIcon(String path) {
-  if (path.isEmpty) {
-    return const Icon(
-      Icons.image_not_supported,
-      size: 48,
-      color: Colors.white,
-    );
-  }
+    if (path.isEmpty) {
+      return const Icon(
+        Icons.image_not_supported,
+        size: 48,
+        color: Colors.white,
+      );
+    }
 
-  final file = File(path);
-  if (file.existsSync()) {
-    // ─────────── FILE ON DISK ───────────
-    debugPrint('🔎 PreviewIcon: loading FILE icon at "$path" (exists)');
-    if (path.toLowerCase().endsWith('.svg')) {
-      try {
-        return SvgPicture.file(
+    // If path starts with 'images/', it's a board image - resolve to full path
+    String fullPath = path;
+    if (path.startsWith('images/') && widget.folderPath != null) {
+      fullPath = '${widget.folderPath}/$path';
+    }
+
+    final file = File(fullPath);
+    if (file.existsSync()) {
+      // ─────────── FILE ON DISK ───────────
+      debugPrint('🔎 PreviewIcon: loading FILE icon at "$fullPath" (exists)');
+      if (path.toLowerCase().endsWith('.svg')) {
+        try {
+          return SvgPicture.file(
+            file,
+            width: 48,
+            height: 48,
+            colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+            placeholderBuilder: (_) =>
+                const Center(child: CircularProgressIndicator()),
+          );
+        } catch (e) {
+          debugPrint('⚠️ SvgPicture.file threw for "$fullPath": $e');
+          return const Icon(
+            Icons.broken_image,
+            size: 48,
+            color: Colors.redAccent,
+          );
+        }
+      } else {
+        // A raster file (PNG/JPG/etc.) on disk
+        return Image.file(
           file,
           width: 48,
           height: 48,
-          color: Colors.white,
-          placeholderBuilder: (_) =>
-              const Center(child: CircularProgressIndicator()),
+          fit: BoxFit.contain,
         );
-      } catch (e) {
-        debugPrint('⚠️ SvgPicture.file threw for "$path": $e');
+      }
+    }
+
+    // ─────────── BUNDLED ASSET ───────────
+    // If it looks like an SVG, first check that it actually exists in our _allIcons set:
+    if (path.toLowerCase().endsWith('.svg')) {
+      if (!_allIcons.contains(path)) {
+        debugPrint('⚠️ PreviewIcon: asset NOT found in manifest: "$path"');
+        // Immediately fallback to a "broken" icon instead of hanging forever.
         return const Icon(
           Icons.broken_image,
           size: 48,
           color: Colors.redAccent,
         );
       }
-    } else {
-      // A raster file (PNG/JPG/etc.) on disk
-      return Image.file(
-        file,
-        width: 48,
-        height: 48,
-        fit: BoxFit.contain,
-      );
+
+      debugPrint('🔎 PreviewIcon: loading ASSET SVG at "$path"');
+      try {
+        return SvgPicture.asset(
+          path,
+          width: 48,
+          height: 48,
+          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+          placeholderBuilder: (_) =>
+              const Center(child: CircularProgressIndicator()),
+        );
+      } catch (e) {
+        debugPrint('⚠️ SvgPicture.asset threw for "$path": $e');
+        return const Icon(
+          Icons.broken_image,
+          size: 48,
+          color: Colors.redAccent,
+        );
+      }
     }
+
+    // Otherwise assume it's a non-SVG asset (e.g. a PNG in pubspec.yaml).
+    debugPrint('🔎 PreviewIcon: loading ASSET raster at "$path"');
+    return Image.asset(
+      path,
+      width: 48,
+      height: 48,
+      fit: BoxFit.contain,
+    );
   }
 
-  // ─────────── BUNDLED ASSET ───────────
-  // If it looks like an SVG, first check that it actually exists in our _allIcons set:
-  if (path.toLowerCase().endsWith('.svg')) {
-    if (!_allIcons.contains(path)) {
-      debugPrint('⚠️ PreviewIcon: asset NOT found in manifest: "$path"');
-      // Immediately fallback to a “broken” icon instead of hanging forever.
-      return const Icon(
-        Icons.broken_image,
-        size: 48,
-        color: Colors.redAccent,
-      );
+  Widget _buildGridIcon(String iconPath) {
+    // If path starts with 'images/', it's a board image - resolve to full path
+    String fullPath = iconPath;
+    if (iconPath.startsWith('images/') && widget.folderPath != null) {
+      fullPath = '${widget.folderPath}/$iconPath';
     }
 
-    debugPrint('🔎 PreviewIcon: loading ASSET SVG at "$path"');
-    try {
+    final file = File(fullPath);
+    if (file.existsSync()) {
+      // ─────────── FILE ON DISK ───────────
+      if (iconPath.toLowerCase().endsWith('.svg')) {
+        return SvgPicture.file(
+          file,
+          width: 32,
+          height: 32,
+          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+          placeholderBuilder: (ctx) => const Icon(
+            Icons.broken_image,
+            color: Colors.white24,
+          ),
+        );
+      } else {
+        return Image.file(
+          file,
+          width: 32,
+          height: 32,
+          fit: BoxFit.contain,
+          errorBuilder: (ctx, error, stackTrace) => const Icon(
+            Icons.broken_image,
+            color: Colors.white24,
+          ),
+        );
+      }
+    }
+
+    // ─────────── BUNDLED ASSET ───────────
+    if (iconPath.toLowerCase().endsWith('.svg')) {
       return SvgPicture.asset(
-        path,
-        width: 48,
-        height: 48,
-        color: Colors.white,
-        placeholderBuilder: (_) =>
-            const Center(child: CircularProgressIndicator()),
+        iconPath,
+        width: 32,
+        height: 32,
+        colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+        placeholderBuilder: (ctx) => const Icon(
+          Icons.broken_image,
+          color: Colors.white24,
+        ),
       );
-    } catch (e) {
-      debugPrint('⚠️ SvgPicture.asset threw for "$path": $e');
-      return const Icon(
-        Icons.broken_image,
-        size: 48,
-        color: Colors.redAccent,
+    } else {
+      return Image.asset(
+        iconPath,
+        width: 32,
+        height: 32,
+        fit: BoxFit.contain,
+        errorBuilder: (ctx, error, stackTrace) => const Icon(
+          Icons.broken_image,
+          color: Colors.white24,
+        ),
       );
     }
   }
-
-  // Otherwise assume it’s a non-SVG asset (e.g. a PNG in pubspec.yaml).
-  debugPrint('🔎 PreviewIcon: loading ASSET raster at "$path"');
-  return Image.asset(
-    path,
-    width: 48,
-    height: 48,
-    fit: BoxFit.contain,
-  );
-}
 
   Future<void> _showDeleteConfirmation() async {
     // Prevent deletion of built-in board buttons
@@ -173,7 +279,7 @@ class _EditModeSheetState extends State<EditModeSheet> {
           style: TextStyle(color: Colors.white),
         ),
         content: Text(
-          'Do you want to delete "${widget.initialName}"?\n\nIt will also delete all its children and become an empty space.',
+          'Do you want to delete "${widget.initialName}"?\\n\\nIt will also delete all its children and become an empty space.',
           style: const TextStyle(color: Colors.white70),
         ),
         actions: [
@@ -333,7 +439,7 @@ class _EditModeSheetState extends State<EditModeSheet> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  // “Done” now calls _saveChanges()
+                  // "Done" now calls _saveChanges()
                   TextButton(
                     onPressed: _isSaving ? null : _saveChanges,
                     child: _isSaving
@@ -532,16 +638,7 @@ class _EditModeSheetState extends State<EditModeSheet> {
                                     : null,
                               ),
                               child: Center(
-                                child: SvgPicture.asset(
-                                  assetPath,
-                                  width: 32,
-                                  height: 32,
-                                  color: Colors.white,
-                                  placeholderBuilder: (ctx) => const Icon(
-                                    Icons.broken_image,
-                                    color: Colors.white24,
-                                  ),
-                                ),
+                                child: _buildGridIcon(assetPath),
                               ),
                             ),
                           );

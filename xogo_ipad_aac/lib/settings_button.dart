@@ -4,12 +4,14 @@ class SettingsButton extends StatelessWidget {
   final VoidCallback onImport;
   final VoidCallback onToggleEditMode;
   final VoidCallback onTextColor;
+  final VoidCallback? onResetBuiltinBoard;
 
   const SettingsButton({
     Key? key,
     required this.onImport,
     required this.onToggleEditMode,
     required this.onTextColor,
+    this.onResetBuiltinBoard,
   }) : super(key: key);
 
   @override
@@ -87,6 +89,17 @@ class SettingsButton extends StatelessWidget {
                       onTextColor();
                     },
                   ),
+                  if (onResetBuiltinBoard != null) ...[
+                    const SizedBox(height: 8),
+                    _menuButton(
+                      icon: Icons.refresh,
+                      label: 'Reset Built-in Board',
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        onResetBuiltinBoard!();
+                      },
+                    ),
+                  ],
                 ],
               ),
             ),

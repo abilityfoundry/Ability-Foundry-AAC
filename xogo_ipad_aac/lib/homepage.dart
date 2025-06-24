@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:dart_openai/dart_openai.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:just_audio/just_audio.dart';
@@ -15,7 +16,9 @@ import 'package:xogo_ipad_aac/aac/import_board.dart';
 import 'package:xogo_ipad_aac/aac/editable_open_board_aac_viewer.dart';
 import 'package:xogo_ipad_aac/aac/navigation_item.dart';
 import 'package:xogo_ipad_aac/aac/xogo_aac_board_service.dart';
+import 'package:xogo_ipad_aac/aac/editable_builtin_board_service.dart';
 import 'package:xogo_ipad_aac/edit_mode_sheet.dart';
+import 'package:xogo_ipad_aac/add_new_button_sheet.dart';
 import 'package:xogo_ipad_aac/keyboard_page/custom_keyboard_page.dart';
 import 'package:xogo_ipad_aac/login_window.dart';
 import 'package:xogo_ipad_aac/settings_button.dart';
@@ -36,7 +39,7 @@ class _HomePageState extends State<HomePage> {
   final _flutterTts = FlutterTts();
   bool _isSpeaking = false;
 
-  // board selection
+  // board selection - will be updated after navigation loads
   String _selectedBoardPath = 'assets/xogo_aac_board/food_drinks.obf';
   String _selectedFolderPath = 'assets/xogo_aac_board';
   NavigationItem? _selectedNavItem;
@@ -78,11 +81,85 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  /// Load navigation items from XogoAACBoardService
+  /// Reset the built-in board to its original state
+  Future<void> _resetBuiltinBoard() async {
+    try {
+      debugPrint('🔄 Resetting built-in board...');
+      
+      // Show confirmation dialog
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Reset Built-in Board'),
+          content: const Text('This will reset the built-in board to its original state and you will lose any custom changes. Are you sure?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Reset'),
+            ),
+          ],
+        ),
+      );
+      
+      if (confirmed != true) return;
+      
+      // Reset the built-in board
+      final success = await EditableBuiltinBoardService.resetBuiltinBoard();
+      
+      if (success) {
+        debugPrint('✅ Built-in board reset successfully');
+        
+        // Reload navigation to get fresh copy from assets
+        await _loadNavigation();
+        
+        // If currently viewing a built-in board, refresh the viewer
+        if (_selectedNavItem?.isBuiltIn == true) {
+          _boardViewerKey.currentState?.refreshCurrentBoard();
+        }
+        
+        // Show success message
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Built-in board has been reset to original state'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } else {
+        debugPrint('❌ Failed to reset built-in board');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Failed to reset built-in board'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+      
+    } catch (e) {
+      debugPrint('❌ Error resetting built-in board: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Error resetting built-in board'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  /// Load navigation items from EditableBuiltinBoardService (with fallback to XogoAACBoardService)
   Future<void> _loadNavigation() async {
     try {
-      debugPrint('🔄 Loading built-in navigation items...');
-      final navItems = await XogoAACBoardService.loadMainNavigationItems();
+      debugPrint('🔄 Loading editable built-in navigation items...');
+      final navItems = await EditableBuiltinBoardService.loadEditableNavigationItems();
       
       setState(() {
         _builtInNavItems = navItems;
@@ -430,6 +507,45 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  /// Display the actual icon from OBF file or fallback to hardcoded icon
+  Widget _buildNavigationIcon(NavigationItem item) {
+    // If item has an iconPath from OBF file, use it
+    if (item.iconPath != null && item.iconPath!.isNotEmpty) {
+      final file = File(item.iconPath!);
+      if (file.existsSync()) {
+        if (item.iconPath!.toLowerCase().endsWith('.svg')) {
+          try {
+            return SvgPicture.file(
+              file,
+              width: 20,
+              height: 20,
+              colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+              placeholderBuilder: (_) => Icon(_getIconForNavigationItem(item), size: 20),
+            );
+          } catch (e) {
+            debugPrint('⚠️ Error loading SVG icon ${item.iconPath}: $e');
+          }
+        } else {
+          try {
+            return Image.file(
+              file,
+              width: 20,
+              height: 20,
+              fit: BoxFit.contain,
+              color: Colors.white,
+              errorBuilder: (_, __, ___) => Icon(_getIconForNavigationItem(item), size: 20),
+            );
+          } catch (e) {
+            debugPrint('⚠️ Error loading image icon ${item.iconPath}: $e');
+          }
+        }
+      }
+    }
+
+    // Fallback to hardcoded icon
+    return Icon(_getIconForNavigationItem(item), size: 20);
+  }
+
   IconData _getIconForImportedBoard(BoardImportResult board) {
     return FontAwesomeIcons.fileImport;
   }
@@ -511,6 +627,7 @@ class _HomePageState extends State<HomePage> {
                                   onImport: _importNewBoard,
                                   onToggleEditMode: _toggleEditMode,
                                   onTextColor: _chooseTextColor,
+                                  onResetBuiltinBoard: _resetBuiltinBoard,
                                 ),
                                 
                                 // Imported boards (dynamically generated)
@@ -663,6 +780,43 @@ class _HomePageState extends State<HomePage> {
                                   _boardViewerKey.currentState?.refreshCurrentBoard();
                                 }
                               },
+                              onAddNewTap: (currentBoardPath) async {
+                                // Show the add new button sheet
+                                final added = await showGeneralDialog<bool>(
+                                  context: context,
+                                  barrierColor: Colors.black54,
+                                  transitionDuration: const Duration(milliseconds: 200),
+                                  pageBuilder: (ctx, anim1, anim2) {
+                                    final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
+                                    return AnimatedPadding(
+                                      padding: EdgeInsets.only(bottom: bottomInset),
+                                      duration: const Duration(milliseconds: 150),
+                                      curve: Curves.easeOut,
+                                      child: Align(
+                                        alignment: Alignment.bottomCenter,
+                                        child: FractionallySizedBox(
+                                          widthFactor: 1.0,
+                                          heightFactor: 0.7,
+                                          child: Material(
+                                            color: Colors.transparent,
+                                            child: AddNewButtonSheet(
+                                              obfPath: currentBoardPath,
+                                              folderPath: _selectedFolderPath,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                );
+
+                                // If a button was added, refresh the current board
+                                if (added == true) {
+                                  // Small delay to ensure file operations complete before refresh
+                                  await Future.delayed(const Duration(milliseconds: 100));
+                                  _boardViewerKey.currentState?.refreshCurrentBoard();
+                                }
+                              },
                             ),
                           ),
                         ],
@@ -675,6 +829,152 @@ class _HomePageState extends State<HomePage> {
           ]),
         ),
       );
+  }
+
+  /// Edit a navigation item (opens EditModeSheet for the nav button)
+  Future<void> _editNavItem(NavigationItem item) async {
+    try {
+      // The main menu file contains the navigation buttons
+      final mainMenuPath = '${item.folderPath}/main_menu.obf';
+      
+      debugPrint('📝 Editing navigation item: ${item.label} (ID: ${item.id})');
+      debugPrint('📁 Main menu path: $mainMenuPath');
+      
+      // Show the edit sheet for the navigation button
+      final changed = await showGeneralDialog<bool>(
+        context: context,
+        barrierColor: Colors.black54,
+        transitionDuration: const Duration(milliseconds: 200),
+        pageBuilder: (ctx, anim1, anim2) {
+          final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
+          return AnimatedPadding(
+            padding: EdgeInsets.only(bottom: bottomInset),
+            duration: const Duration(milliseconds: 150),
+            curve: Curves.easeOut,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: FractionallySizedBox(
+                widthFactor: 1.0,
+                heightFactor: 0.6,
+                child: Material(
+                  color: Colors.transparent,
+                  child: EditModeSheet(
+                    initialName: item.label,
+                    initialIconPath: item.iconPath ?? '',
+                    obfPath: mainMenuPath,
+                    buttonId: item.id,
+                    folderPath: item.folderPath,
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+
+      // If changes were made, reload navigation to reflect changes
+      if (changed == true) {
+        debugPrint('🔄 Navigation item edited, reloading navigation...');
+        // Small delay to ensure file operations complete before refresh
+        await Future.delayed(const Duration(milliseconds: 100));
+        await _loadNavigation();
+        
+        // Update selected nav item if it was the one being edited
+        if (_selectedNavItem?.id == item.id) {
+          // Find the updated navigation item
+          final updatedItem = _builtInNavItems.firstWhere(
+            (navItem) => navItem.id == item.id,
+            orElse: () => item, // fallback to original if not found
+          );
+          setState(() {
+            _selectedNavItem = updatedItem;
+            _selectedFolderPath = updatedItem.folderPath;
+            _selectedBoardPath = updatedItem.boardPath;
+          });
+        }
+        
+        debugPrint('✅ Navigation reloaded after editing');
+      }
+      
+    } catch (e) {
+      debugPrint('❌ Error editing navigation item: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error editing navigation item: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  /// Edit an imported board navigation item (opens EditModeSheet for the imported board's root button)
+  Future<void> _editImportedBoard(BoardImportResult board) async {
+    try {
+      debugPrint('📝 Editing imported board: ${board.name} (ID: ${board.id})');
+      debugPrint('📁 Board file path: ${board.obfPath}');
+      
+      // For imported boards, we edit the root .obf file directly
+      // The button ID should be the board ID or a main/root button
+      String buttonId = board.id;
+      
+      // Try to determine the icon path - we don't have it readily available for imported boards
+      // We'll let the EditModeSheet load the current icon from the board file
+      const String initialIconPath = ''; // Will be loaded from the board file
+      
+      // Show the edit sheet for the imported board
+      final changed = await showGeneralDialog<bool>(
+        context: context,
+        barrierColor: Colors.black54,
+        transitionDuration: const Duration(milliseconds: 200),
+        pageBuilder: (ctx, anim1, anim2) {
+          final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
+          return AnimatedPadding(
+            padding: EdgeInsets.only(bottom: bottomInset),
+            duration: const Duration(milliseconds: 150),
+            curve: Curves.easeOut,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: FractionallySizedBox(
+                widthFactor: 1.0,
+                heightFactor: 0.6,
+                child: Material(
+                  color: Colors.transparent,
+                  child: EditModeSheet(
+                    initialName: board.name,
+                    initialIconPath: initialIconPath,
+                    obfPath: board.obfPath,
+                    buttonId: buttonId,
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+
+      // If changes were made, reload imported boards to reflect changes
+      if (changed == true) {
+        debugPrint('🔄 Imported board edited, reloading imported boards...');
+        // Small delay to ensure file operations complete before refresh
+        await Future.delayed(const Duration(milliseconds: 100));
+        await _loadImportedBoards();
+        
+        debugPrint('✅ Imported boards reloaded after editing');
+      }
+      
+    } catch (e) {
+      debugPrint('❌ Error editing imported board: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error editing imported board: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   Widget _builtInNavButton(NavigationItem item) {
@@ -693,7 +993,7 @@ class _HomePageState extends State<HomePage> {
         onPressed: () => _onNavItemTap(item),
         child: Row(
           children: [
-            Icon(_getIconForNavigationItem(item), size: 20),
+            _buildNavigationIcon(item),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -704,19 +1004,23 @@ class _HomePageState extends State<HomePage> {
                     color: Colors.white),
               ),
             ),
-            // Edit icon in edit mode
+            // Edit icon in edit mode - only this icon is clickable for editing
             if (_isEditMode) ...[
               const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: Colors.orange.withOpacity(0.7),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: const Icon(
-                  Icons.edit,
-                  size: 16,
-                  color: Colors.white,
+              GestureDetector(
+                onTap: () => _editNavItem(item),
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.withOpacity(0.8),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: Colors.orange, width: 1),
+                  ),
+                  child: const Icon(
+                    Icons.edit,
+                    size: 16,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ],
@@ -754,19 +1058,23 @@ class _HomePageState extends State<HomePage> {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            // Edit icon in edit mode
+            // Edit icon in edit mode - only this icon is clickable for editing
             if (_isEditMode) ...[
               const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: Colors.orange.withOpacity(0.7),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: const Icon(
-                  Icons.edit,
-                  size: 16,
-                  color: Colors.white,
+              GestureDetector(
+                onTap: () => _editImportedBoard(board),
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.withOpacity(0.8),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: Colors.orange, width: 1),
+                  ),
+                  child: const Icon(
+                    Icons.edit,
+                    size: 16,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ],

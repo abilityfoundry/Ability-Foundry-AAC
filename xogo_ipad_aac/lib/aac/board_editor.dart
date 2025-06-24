@@ -242,14 +242,35 @@ class BoardEditor {
 
     final baseName = p.basename(newAssetPath);
     final destFile = File(p.join(iconsDir.path, baseName));
-    debugPrint('📋 Loading asset bytes from "$newAssetPath" → will write to "${destFile.path}"');
-    ByteData byteData;
-    try {
-      byteData = await rootBundle.load(newAssetPath);
-    } catch (e) {
-      throw Exception('Failed to load asset "$newAssetPath": $e');
+    
+    Uint8List bytes;
+    
+    if (newAssetPath.startsWith('assets/')) {
+      // Icon is an asset in the app bundle
+      debugPrint('📋 Loading asset bytes from "$newAssetPath" → will write to "${destFile.path}"');
+      ByteData byteData;
+      try {
+        byteData = await rootBundle.load(newAssetPath);
+      } catch (e) {
+        throw Exception('Failed to load asset "$newAssetPath": $e');
+      }
+      bytes = byteData.buffer.asUint8List();
+    } else {
+      // Icon is a file relative to the board's folder (for editable built-in boards)
+      final sourceFile = File(p.join(boardDir.path, newAssetPath));
+      debugPrint('📋 Loading file bytes from "${sourceFile.path}" → will write to "${destFile.path}"');
+      
+      if (!await sourceFile.exists()) {
+        throw Exception('Source icon file not found at: ${sourceFile.path}');
+      }
+      
+      try {
+        bytes = await sourceFile.readAsBytes();
+      } catch (e) {
+        throw Exception('Failed to read icon file "$newAssetPath": $e');
+      }
     }
-    final bytes = byteData.buffer.asUint8List();
+    
     await destFile.writeAsBytes(bytes);
     debugPrint('💾 Wrote ${bytes.length} bytes to "${destFile.path}"');
     final relativePath = p.relative(destFile.path, from: boardDir.path);

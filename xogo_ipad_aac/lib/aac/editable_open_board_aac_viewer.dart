@@ -52,6 +52,9 @@ class EditableOpenBoardAACViewer extends StatefulWidget {
   /// Called when the user taps the pencil in edit mode.
   final void Function(String buttonId, String btnLabel, String iconAssetPath, String currentBoardPath) onEditTap;
 
+  /// Called when the user taps the "Add New" button in edit mode.
+  final void Function(String currentBoardPath)? onAddNewTap;
+
   const EditableOpenBoardAACViewer({
     super.key,
     required this.obfPath,
@@ -61,6 +64,7 @@ class EditableOpenBoardAACViewer extends StatefulWidget {
     required this.onTextColorChanged,
     required this.isEditMode,
     required this.onEditTap,
+    this.onAddNewTap,
   });
 
   @override
@@ -649,7 +653,9 @@ class EditableOpenBoardAACViewerState
                   if (widget.isEditMode && index == 0) {
                     return GestureDetector(
                       onTap: () async {
-                        // Show add new sheet - implementation exists in original
+                        if (widget.onAddNewTap != null) {
+                          widget.onAddNewTap!(_boardStack.last);
+                        }
                       },
                       child: Container(
                         margin: const EdgeInsets.all(2),
