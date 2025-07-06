@@ -12,10 +12,11 @@ class TopBar extends StatelessWidget {
   final VoidCallback onDeleteOneChar;
   final VoidCallback onClearAll;
   final Future<void> Function() onPaste;
-  final bool useSystemKeyboard;
   final double iconSize;
   final VoidCallback onHome;
   final bool isSpeaking;
+  final VoidCallback? onOpenCustomKeyboard;
+  final bool useSystemKeyboard;
 
   final firestoreService = FirestoreService();
 
@@ -29,15 +30,16 @@ class TopBar extends StatelessWidget {
     required this.onClearAll,
     required this.onPaste,
     required this.isSpeaking,
-    this.useSystemKeyboard = false,
     this.iconSize = 40,
     required this.onHome,
+    this.onOpenCustomKeyboard,
+    this.useSystemKeyboard = false,
   }) : super(key: key);
 
   Future<void> _sendTask() async {
     if (controller.text.isEmpty) return;
     if (FirebaseAuth.instance.currentUser == null) {
-      print('User not logged in, cannot add task.');
+      debugPrint('User not logged in, cannot add task.');
       return;
     }
     try {
@@ -49,7 +51,7 @@ class TopBar extends StatelessWidget {
       );
       controller.clear();
     } catch (e) {
-      print('Error adding task: $e');
+      debugPrint('Error adding task: $e');
     }
   }
 
@@ -110,6 +112,29 @@ class TopBar extends StatelessWidget {
               focusNode: focusNode,
               readOnly: !useSystemKeyboard,
               keyboardType: useSystemKeyboard ? TextInputType.text : TextInputType.none,
+              onTap: () {
+                debugPrint('🎹 Text field tapped - useSystemKeyboard: $useSystemKeyboard');
+                if (!useSystemKeyboard) {
+                  // Custom keyboard mode - open custom keyboard
+                  debugPrint('🎹 Opening custom keyboard');
+                  if (onOpenCustomKeyboard != null) {
+                    onOpenCustomKeyboard!();
+                  }
+                } else {
+                  // Native keyboard mode - ensure proper focus for system keyboard
+                  debugPrint('🎹 Attempting to show native keyboard');
+                  debugPrint('🎹 Current focus state: ${focusNode.hasFocus}');
+                  debugPrint('🎹 Can request focus: ${focusNode.canRequestFocus}');
+                  
+                  // First unfocus to clear any existing state
+                  focusNode.unfocus();
+                  // Then request focus to bring up native keyboard
+                  Future.delayed(const Duration(milliseconds: 100), () {
+                    debugPrint('🎹 Requesting focus for native keyboard');
+                    focusNode.requestFocus();
+                  });
+                }
+              },
               style: const TextStyle(color: Colors.white, fontSize: 30),
               cursorColor: Colors.white,
               decoration: InputDecoration(

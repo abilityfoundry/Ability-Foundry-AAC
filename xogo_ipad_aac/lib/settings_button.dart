@@ -1,18 +1,48 @@
 import 'package:flutter/material.dart';
 
-class SettingsButton extends StatelessWidget {
+class SettingsButton extends StatefulWidget {
   final VoidCallback onImport;
   final VoidCallback onToggleEditMode;
   final VoidCallback onTextColor;
   final VoidCallback? onResetBuiltinBoard;
+  final bool useSystemKeyboard;
+  final ValueChanged<bool> onKeyboardToggle;
 
   const SettingsButton({
-    Key? key,
+    super.key,
     required this.onImport,
     required this.onToggleEditMode,
     required this.onTextColor,
     this.onResetBuiltinBoard,
-  }) : super(key: key);
+    required this.useSystemKeyboard,
+    required this.onKeyboardToggle,
+  });
+
+  @override
+  State<SettingsButton> createState() => _SettingsButtonState();
+}
+
+class _SettingsButtonState extends State<SettingsButton> {
+  late bool _currentUseSystemKeyboard;
+  int _switchToggleCounter = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentUseSystemKeyboard = widget.useSystemKeyboard;
+  }
+
+  @override
+  void didUpdateWidget(SettingsButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.useSystemKeyboard != widget.useSystemKeyboard) {
+      // Immediately update state and force rebuild
+      setState(() {
+        _currentUseSystemKeyboard = widget.useSystemKeyboard;
+        _switchToggleCounter++; // Force Switch widget rebuild
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,8 +58,8 @@ class SettingsButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 10),
         ),
         onPressed: () => _showMenu(context),
-        child: Row(
-          children: const [
+        child: const Row(
+          children: [
             Icon(Icons.settings, size: 20),
             SizedBox(width: 12),
             Expanded(
@@ -68,7 +98,7 @@ class SettingsButton extends StatelessWidget {
                     label: 'Import New Board',
                     onTap: () {
                       Navigator.of(ctx).pop();
-                      onImport();
+                      widget.onImport();
                     },
                   ),
                   const SizedBox(height: 8),
@@ -77,7 +107,7 @@ class SettingsButton extends StatelessWidget {
                     label: 'Edit Mode',
                     onTap: () {
                       Navigator.of(ctx).pop();
-                      onToggleEditMode();
+                      widget.onToggleEditMode();
                     },
                   ),
                   const SizedBox(height: 8),
@@ -86,20 +116,22 @@ class SettingsButton extends StatelessWidget {
                     label: 'Text Color',
                     onTap: () {
                       Navigator.of(ctx).pop();
-                      onTextColor();
+                      widget.onTextColor();
                     },
                   ),
-                  if (onResetBuiltinBoard != null) ...[
+                  if (widget.onResetBuiltinBoard != null) ...[
                     const SizedBox(height: 8),
                     _menuButton(
                       icon: Icons.refresh,
                       label: 'Reset Built-in Board',
                       onTap: () {
                         Navigator.of(ctx).pop();
-                        onResetBuiltinBoard!();
+                        widget.onResetBuiltinBoard!();
                       },
                     ),
                   ],
+                  const SizedBox(height: 8),
+                  _keyboardToggle(ctx),
                 ],
               ),
             ),
@@ -124,6 +156,65 @@ class SettingsButton extends StatelessWidget {
         backgroundColor: const Color.fromARGB(160, 0, 0, 0),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 10),
+      ),
+    );
+  }
+
+  Widget _keyboardToggle(BuildContext context) {
+    return Material(
+      key: ValueKey('keyboard_toggle_${_currentUseSystemKeyboard}_$_switchToggleCounter'),
+      color: Colors.transparent,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+        decoration: BoxDecoration(
+          color: const Color.fromARGB(160, 0, 0, 0),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.keyboard, size: 20, color: Colors.white),
+            const SizedBox(width: 10),
+            Text(
+              'Custom',
+              key: ValueKey('custom_text_${_currentUseSystemKeyboard}_$_switchToggleCounter'),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: _currentUseSystemKeyboard ? Colors.white54 : Colors.white,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Switch(
+              key: ValueKey('switch_${_currentUseSystemKeyboard}_$_switchToggleCounter'),
+              value: _currentUseSystemKeyboard,
+              onChanged: (value) {
+                // Immediately update local state first
+                setState(() {
+                  _currentUseSystemKeyboard = value;
+                  _switchToggleCounter++; // Force Switch widget rebuild
+                });
+                // Then notify parent - this will trigger a rebuild
+                widget.onKeyboardToggle(value);
+              },
+              activeColor: Colors.white,
+              activeTrackColor: Colors.green,
+              inactiveThumbColor: Colors.white,
+              inactiveTrackColor: Colors.grey,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            const SizedBox(width: 10),
+            Text(
+              'Native',
+              key: ValueKey('native_text_${_currentUseSystemKeyboard}_$_switchToggleCounter'),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: _currentUseSystemKeyboard ? Colors.white : Colors.white54,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

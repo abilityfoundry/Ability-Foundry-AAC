@@ -11,6 +11,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:xogo_ipad_aac/aac/import_board.dart';
 import 'package:xogo_ipad_aac/aac/editable_open_board_aac_viewer.dart';
@@ -55,6 +56,10 @@ class _HomePageState extends State<HomePage> {
   // text-color picked via settings
   Color _selectedTextColor = Colors.black;
 
+  // keyboard preference
+  bool _useSystemKeyboard = false;
+  int _keyboardToggleCounter = 0;
+
   // suggestions
   final defaultSuggestions = [
     "I'm hungry",
@@ -76,6 +81,7 @@ class _HomePageState extends State<HomePage> {
     _initTts();
     _loadNavigation();
     _loadImportedBoards();
+    _loadKeyboardPreference();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       FocusScope.of(context).requestFocus(_focusNode);
     });
@@ -202,6 +208,72 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  /// Load keyboard preference from storage
+  Future<void> _loadKeyboardPreference() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final useSystemKeyboard = prefs.getBool('useSystemKeyboard') ?? false;
+      setState(() {
+        _useSystemKeyboard = useSystemKeyboard;
+      });
+      debugPrint('🔄 Loaded keyboard preference: $_useSystemKeyboard');
+    } catch (e) {
+      debugPrint('❌ Error loading keyboard preference: $e');
+    }
+  }
+
+  /// Save keyboard preference to storage
+  Future<void> _saveKeyboardPreference() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('useSystemKeyboard', _useSystemKeyboard);
+      debugPrint('💾 Saved keyboard preference: $_useSystemKeyboard');
+    } catch (e) {
+      debugPrint('❌ Error saving keyboard preference: $e');
+    }
+  }
+
+  /// Toggle keyboard preference
+  void _toggleKeyboardPreference(bool useSystemKeyboard) {
+    debugPrint('🎹 Toggling keyboard mode to: ${useSystemKeyboard ? "native" : "custom"}');
+    
+    // Clear focus to reset text field state completely
+    _focusNode.unfocus();
+    
+    // Hide any existing keyboards
+    if (mounted) {
+      FocusScope.of(context).unfocus();
+    }
+    
+    // Immediately update state and save preference
+    setState(() {
+      _useSystemKeyboard = useSystemKeyboard;
+      _keyboardToggleCounter++; // Force widget rebuild by changing key
+    });
+    _saveKeyboardPreference();
+    
+    // Reset focus node state after mode change
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        // Ensure focus node is in a clean state
+        _focusNode.unfocus();
+        
+        if (useSystemKeyboard) {
+          debugPrint('🎹 Preparing focus node for native keyboard');
+          // For native mode, ensure the focus node can accept focus
+          Future.delayed(const Duration(milliseconds: 100), () {
+            if (mounted && _useSystemKeyboard) {
+              _focusNode.canRequestFocus = true;
+              debugPrint('🎹 Focus node ready for native keyboard');
+            }
+          });
+        } else {
+          debugPrint('🎹 Configured for custom keyboard mode');
+        }
+      }
+    });
+  }
+
   /// Delete an imported board
   Future<void> _deleteImportedBoard(String boardId, String boardName) async {
     final confirmed = await showDialog<bool>(
@@ -301,9 +373,9 @@ class _HomePageState extends State<HomePage> {
     }
     final exists = await speechFile.exists();
     final size = exists ? await speechFile.length() : 0;
-    print("File exists: $exists, size: $size bytes, path: ${speechFile.path}");
+    debugPrint("File exists: $exists, size: $size bytes, path: ${speechFile.path}");
     if (!exists || size == 0) {
-      print("Audio file not created properly.");
+      debugPrint("Audio file not created properly.");
       return;
     }
     final player = AudioPlayer();
@@ -313,7 +385,7 @@ class _HomePageState extends State<HomePage> {
         await player.dispose();
         if (await speechFile.exists()) {
           await speechFile.delete();
-          print("File deleted after playback.");
+          debugPrint("File deleted after playback.");
         }
       }
     });
@@ -322,7 +394,7 @@ class _HomePageState extends State<HomePage> {
       await player.setFilePath(speechFile.path);
       fileSetSuccessfully = true;
     } catch (e) {
-      print("setFilePath failed: $e");
+      debugPrint("setFilePath failed: $e");
     }
     if (fileSetSuccessfully) {
       await player.play();
@@ -373,6 +445,8 @@ class _HomePageState extends State<HomePage> {
               Navigator.popUntil(context, (route) => route.isFirst);
             },
             isSpeaking: _isSpeaking,
+            initialUseSystemKeyboard: _useSystemKeyboard,
+            onKeyboardToggle: _toggleKeyboardPreference,
           );
         },
       ),
@@ -585,6 +659,7 @@ class _HomePageState extends State<HomePage> {
             Padding(
               padding: const EdgeInsets.all(8.0),
               child: TopBar(
+                key: ValueKey('top_bar_${_useSystemKeyboard}_$_keyboardToggleCounter'),
                 controller: _controller,
                 focusNode: _focusNode,
                 onSpeak: _speakText,
@@ -594,6 +669,8 @@ class _HomePageState extends State<HomePage> {
                 onPaste: _pasteFromClipboard,
                 onHome: () => {},
                 isSpeaking: _isSpeaking,
+                onOpenCustomKeyboard: _openKeyboardPage,
+                useSystemKeyboard: _useSystemKeyboard,
               ),
             ),
             const SizedBox(height: 12),
@@ -624,10 +701,13 @@ class _HomePageState extends State<HomePage> {
                                 
                                 // Settings button
                                 SettingsButton(
+                                  key: ValueKey('settings_${_useSystemKeyboard}_$_keyboardToggleCounter'),
                                   onImport: _importNewBoard,
                                   onToggleEditMode: _toggleEditMode,
                                   onTextColor: _chooseTextColor,
                                   onResetBuiltinBoard: _resetBuiltinBoard,
+                                  useSystemKeyboard: _useSystemKeyboard,
+                                  onKeyboardToggle: _toggleKeyboardPreference,
                                 ),
                                 
                                 // Imported boards (dynamically generated)

@@ -16,7 +16,9 @@ class CustomKeyboardPage extends StatefulWidget {
   final VoidCallback clearAllChars;
   final Future<void> Function() pasteFromClipboard;
   final VoidCallback onHome;
-  final bool isSpeaking; // New parameter
+  final bool isSpeaking;
+  final bool initialUseSystemKeyboard;
+  final ValueChanged<bool> onKeyboardToggle;
 
   const CustomKeyboardPage({
     super.key,
@@ -30,6 +32,8 @@ class CustomKeyboardPage extends StatefulWidget {
     required this.pasteFromClipboard,
     required this.onHome,
     required this.isSpeaking,
+    required this.initialUseSystemKeyboard,
+    required this.onKeyboardToggle,
   });
 
   @override
@@ -57,10 +61,16 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
   @override
   void initState() {
     super.initState();
+    
+    // Initialize with user's preference
+    _useSystemKeyboard = widget.initialUseSystemKeyboard;
+    _showKeyboard = !widget.initialUseSystemKeyboard;
 
     // Focus to the text field so we can start typing.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      FocusScope.of(context).requestFocus(widget.focusNode);
+      if (_useSystemKeyboard) {
+        FocusScope.of(context).requestFocus(widget.focusNode);
+      }
     });
 
     widget.focusNode.addListener(() {
@@ -71,6 +81,8 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
               _useSystemKeyboard = false;
               _showKeyboard = true;
             });
+            // Update parent state
+            widget.onKeyboardToggle(false);
           }
         });
       }
@@ -100,6 +112,8 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
       _useSystemKeyboard = true;
       _showKeyboard = false;
     });
+    // Update parent state to save preference
+    widget.onKeyboardToggle(true);
     FocusScope.of(context).requestFocus(widget.focusNode);
   }
 
@@ -123,8 +137,8 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
                 onClearAll: widget.clearAllChars,
                 onPaste: widget.pasteFromClipboard,
                 onHome: widget.onHome,
-                useSystemKeyboard: _useSystemKeyboard,
                 isSpeaking: widget.isSpeaking,
+                useSystemKeyboard: _useSystemKeyboard,
               ),
             ),
             // Back button row.
