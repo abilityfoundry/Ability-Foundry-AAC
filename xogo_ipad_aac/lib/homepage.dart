@@ -996,12 +996,17 @@ class _HomePageState extends State<HomePage> {
             _buildNavigationIcon(item),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                item.label,
-                style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  item.label,
+                  style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white),
+                  maxLines: 1,
+                ),
               ),
             ),
             // Edit icon in edit mode - only this icon is clickable for editing
@@ -1049,13 +1054,17 @@ class _HomePageState extends State<HomePage> {
             Icon(_getIconForImportedBoard(board), size: 20),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                board.name,
-                style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white),
-                overflow: TextOverflow.ellipsis,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  board.name,
+                  style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white),
+                  maxLines: 1,
+                ),
               ),
             ),
             // Edit icon in edit mode - only this icon is clickable for editing
