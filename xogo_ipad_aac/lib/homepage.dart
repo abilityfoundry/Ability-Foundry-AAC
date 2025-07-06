@@ -53,7 +53,7 @@ class _HomePageState extends State<HomePage> {
   bool _isEditMode = false;
 
   // text-color picked via settings
-  Color _selectedTextColor = Colors.white;
+  Color _selectedTextColor = Colors.black;
 
   // suggestions
   final defaultSuggestions = [
