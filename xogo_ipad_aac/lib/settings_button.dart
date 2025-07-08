@@ -78,6 +78,16 @@ class _SettingsButtonState extends State<SettingsButton> {
     final renderBox = context.findRenderObject() as RenderBox;
     final pos = renderBox.localToGlobal(Offset.zero);
     final size = renderBox.size;
+    
+    // Calculate screen height and available space
+    final screenHeight = MediaQuery.of(context).size.height;
+    final spaceBelow = screenHeight - (pos.dy + size.height);
+    
+    // Approximate menu height (4 buttons + 1 toggle + spacings)
+    const menuHeight = 320.0; // Estimated height
+    
+    // Position menu above button if not enough space below
+    final menuTop = spaceBelow < menuHeight ? pos.dy - menuHeight : pos.dy;
 
     showGeneralDialog(
       context: context,
@@ -89,7 +99,7 @@ class _SettingsButtonState extends State<SettingsButton> {
           children: [
             Positioned(
               left: pos.dx + size.width,
-              top: pos.dy,
+              top: menuTop,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -186,16 +196,21 @@ class _SettingsButtonState extends State<SettingsButton> {
             ),
             const SizedBox(width: 10),
             Switch(
-              key: ValueKey('switch_${_currentUseSystemKeyboard}_$_switchToggleCounter'),
               value: _currentUseSystemKeyboard,
               onChanged: (value) {
+                // Check if widget is still mounted before calling setState
+                if (!mounted) return;
+                
                 // Immediately update local state first
                 setState(() {
                   _currentUseSystemKeyboard = value;
-                  _switchToggleCounter++; // Force Switch widget rebuild
                 });
+                
                 // Then notify parent - this will trigger a rebuild
                 widget.onKeyboardToggle(value);
+                
+                // Close the settings menu
+                Navigator.of(context).pop();
               },
               activeColor: Colors.white,
               activeTrackColor: Colors.green,

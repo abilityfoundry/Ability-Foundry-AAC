@@ -652,6 +652,7 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF221F41),
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         child: Column(
           children: [
