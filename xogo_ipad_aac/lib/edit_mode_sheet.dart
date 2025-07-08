@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:xogo_ipad_aac/aac/board_editor.dart';
+import 'package:xogo_ipad_aac/services/icon_search_service.dart';
+import 'package:xogo_ipad_aac/services/icon_metadata.dart';
 
 /// A bottom‐sheet widget for editing a single AAC button's properties.
 /// Supports renaming the button and changing its icon.
@@ -37,6 +39,9 @@ class _EditModeSheetState extends State<EditModeSheet> {
   late TextEditingController _nameController;
   late TextEditingController _searchController;
   late Set<String> _allIcons;
+  IconSearchService? _iconSearchService;
+  List<IconSearchResult> _searchResults = [];
+  bool _isSearching = false;
   String _searchQuery = '';
   bool _isSaving = false;
 
@@ -49,20 +54,110 @@ class _EditModeSheetState extends State<EditModeSheet> {
     _nameController = TextEditingController(text: widget.initialName);
     _searchController = TextEditingController()
       ..addListener(() {
-        setState(() => _searchQuery = _searchController.text.toLowerCase());
+        _performSearch(_searchController.text);
       });
     _allIcons = <String>{};
     _loadAllIcons();
+    _initializeSearchService();
 
     // Start with whatever icon the board JSON already had
     _selectedIconPath = widget.initialIconPath;
     debugPrint('▶️ EditModeSheet opened. initialIconPath="$_selectedIconPath"');
   }
 
+  Future<void> _initializeSearchService() async {
+    try {
+      _iconSearchService = await IconSearchService.getInstance();
+      debugPrint('✅ Icon search service initialized - will enhance search results');
+    } catch (e) {
+      debugPrint('⚠️ Icon search service unavailable: $e');
+      debugPrint('📝 Continuing with filename-based search only');
+    }
+  }
+
+  Future<void> _performSearch(String query) async {
+    setState(() {
+      _isSearching = true;
+      _searchQuery = query.toLowerCase();
+    });
+
+    try {
+      // Enhanced search that combines filename + metadata results
+      final enhancedResults = <String>{};
+      
+      // 1. Primary: Direct filename matching (always available)
+      final filenameMatches = _allIcons
+          .where((iconPath) => iconPath.toLowerCase().contains(_searchQuery))
+          .toSet();
+      enhancedResults.addAll(filenameMatches);
+      
+      // 2. Secondary: Metadata semantic search (if available)
+      if (_iconSearchService?.isReady == true && query.trim().isNotEmpty) {
+        try {
+          final metadataResults = await _iconSearchService!.searchIcons(
+            query,
+            options: const IconSearchOptions(
+              maxResults: 100,
+              minRelevanceScore: 0.1,
+              includeProIcons: true,
+            ),
+          );
+          
+          // Convert metadata results to icon paths and add them
+          for (final result in metadataResults) {
+            final iconPaths = result.icon.localPaths;
+            for (final path in iconPaths) {
+              if (_allIcons.contains(path)) {
+                enhancedResults.add(path);
+              }
+            }
+          }
+          
+          debugPrint('🔍 Enhanced search: ${filenameMatches.length} filename + ${metadataResults.length} metadata = ${enhancedResults.length} total');
+        } catch (e) {
+          debugPrint('⚠️ Metadata search failed, using filename only: $e');
+        }
+      }
+      
+      if (mounted) {
+        setState(() {
+          _searchResults = enhancedResults.map((path) => 
+            IconSearchResult(
+              icon: IconMetadata(
+                id: path.split('/').last.replaceAll('.svg', ''),
+                label: path.split('/').last.replaceAll('.svg', '').replaceAll('-', ' '),
+                styles: [],
+                keywords: [],
+                categories: [],
+                tags: [],
+                aliases: [],
+                searchTerms: [],
+                availableStyles: [],
+                localPaths: [path],
+                isFree: true,
+                isPro: false,
+              ),
+              relevanceScore: 0.5,
+              matchedTerms: [],
+            )
+          ).toList();
+          _isSearching = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('❌ Search error: $e');
+      if (mounted) {
+        setState(() {
+          _isSearching = false;
+        });
+      }
+    }
+  }
+
   Future<void> _loadAllIcons() async {
     final allIcons = <String>{};
     
-    // 1. Load icons from asset manifest (for backwards compatibility)
+    // Load icons from asset manifest (fallback for legacy support)
     try {
       final manifest = await rootBundle.loadString('AssetManifest.json');
       final Map<String, dynamic> map = json.decode(manifest);
@@ -75,7 +170,7 @@ class _EditModeSheetState extends State<EditModeSheet> {
       debugPrint('⚠️ Could not load asset manifest: $e');
     }
     
-    // 2. Load icons from board's images directory (for navigation buttons)
+    // Load icons from board's images directory (for navigation buttons)
     if (widget.folderPath != null) {
       try {
         final imagesDir = Directory('${widget.folderPath}/images');
@@ -400,9 +495,20 @@ class _EditModeSheetState extends State<EditModeSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final filtered = _allIcons
-        .where((assetPath) => assetPath.toLowerCase().contains(_searchQuery))
-        .toList();
+    // Always show all matching icons (filename + enhanced metadata)
+    final List<String> filtered;
+    if (_searchResults.isNotEmpty) {
+      // Use enhanced search results (filename + metadata)
+      filtered = _searchResults
+          .map((result) => result.icon.localPaths.isNotEmpty ? result.icon.localPaths.first : '')
+          .where((path) => path.isNotEmpty)
+          .toList();
+    } else {
+      // Show all icons when no search query or if search is empty
+      filtered = _searchQuery.isEmpty 
+          ? _allIcons.toList()
+          : _allIcons.where((assetPath) => assetPath.toLowerCase().contains(_searchQuery)).toList();
+    }
 
     return Align(
       alignment: Alignment.bottomCenter,
@@ -562,36 +668,87 @@ class _EditModeSheetState extends State<EditModeSheet> {
                               controller: _searchController,
                               style: const TextStyle(color: Colors.white),
                               decoration: InputDecoration(
-                                prefixIcon: const Icon(Icons.search,
-                                    color: Colors.white54),
-                                hintText: 'Search icon',
-                                hintStyle:
-                                    const TextStyle(color: Colors.white54),
+                                prefixIcon: _isSearching
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: Padding(
+                                          padding: EdgeInsets.all(12.0),
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white54),
+                                          ),
+                                        ),
+                                      )
+                                    : const Icon(Icons.search, color: Colors.white54),
+                                hintText: _iconSearchService?.isReady == true 
+                                    ? 'Search icons - Smart search enabled! Try "fruit", "arrow", "user"' 
+                                    : 'Search icons by name',
+                                hintStyle: const TextStyle(color: Colors.white54),
                                 filled: true,
                                 fillColor: Colors.white12,
                                 border: OutlineInputBorder(
                                   borderSide: BorderSide.none,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
+                                suffixIcon: _searchController.text.isNotEmpty
+                                    ? IconButton(
+                                        icon: const Icon(Icons.clear, color: Colors.white54),
+                                        onPressed: () {
+                                          _searchController.clear();
+                                          _performSearch('');
+                                        },
+                                      )
+                                    : null,
                               ),
                             ),
 
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 8),
 
-                            // ─ Category toggle (placeholder) ─
+                            // ─ Search status indicator ─
                             Row(
                               children: [
-                                const Text('Category',
-                                    style: TextStyle(color: Colors.white54)),
-                                const Spacer(),
-                                Switch(
-                                  value: false,
-                                  onChanged: (_) {
-                                    debugPrint(
-                                        '🔀 Category switch toggled (not implemented)');
-                                  },
-                                  activeColor: Colors.green,
+                                Icon(
+                                  _iconSearchService?.isReady == true 
+                                      ? Icons.auto_awesome 
+                                      : Icons.search,
+                                  size: 16,
+                                  color: _iconSearchService?.isReady == true 
+                                      ? Colors.green.shade400 
+                                      : Colors.blue.shade400,
                                 ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _searchResults.isNotEmpty || _searchQuery.isNotEmpty
+                                        ? '${_searchResults.isNotEmpty ? _searchResults.length : _allIcons.where((path) => path.toLowerCase().contains(_searchQuery)).length} icons found'
+                                        : '${_allIcons.length} icons available (all styles)',
+                                    style: TextStyle(
+                                      color: _iconSearchService?.isReady == true 
+                                          ? Colors.green.shade400 
+                                          : Colors.blue.shade400,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                                if (_iconSearchService?.isReady == true) ...[
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: Colors.green.shade400.withOpacity(0.2),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      'SMART',
+                                      style: TextStyle(
+                                        color: Colors.green.shade400,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ],

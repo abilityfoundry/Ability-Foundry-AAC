@@ -124,6 +124,7 @@ flutter:
     - assets/svgs/sharp-solid/
     - assets/svgs/thin/
     - assets/svgs/solid/
+    - assets/icon_metadata.json
     
 
   # An image asset can refer to one or more resolution-specific "variants", see
