@@ -14,8 +14,13 @@ const path = require('path');
 const https = require('https');
 
 const FONTAWESOME_API_URL = 'https://api.fontawesome.com';
+const FONTAWESOME_CDN_URL = 'https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free';
 const OUTPUT_PATH = path.join(__dirname, '..', 'assets', 'icon_metadata.json');
+const SVGS_BASE_PATH = path.join(__dirname, '..', 'assets', 'svgs');
 const BATCH_SIZE = 100; // Process icons in batches to avoid API limits
+const CONCURRENT_DOWNLOADS = 5; // Limit concurrent SVG downloads
+const MAX_RETRIES = 3; // Maximum retries for failed downloads
+const RETRY_DELAY = 1000; // Delay between retries in milliseconds
 
 // GraphQL query to search for icons (simplified approach)
 const SEARCH_ICONS_QUERY = `
@@ -85,9 +90,16 @@ query GetIconDetails($version: String!, $iconId: String!) {
 class FontAwesomeMetadataFetcher {
   constructor() {
     this.apiUrl = FONTAWESOME_API_URL;
+    this.cdnUrl = FONTAWESOME_CDN_URL;
     this.version = '6.6.0'; // Latest FontAwesome version
     this.allIcons = new Map();
     this.processedCount = 0;
+    this.downloadStats = {
+      attempted: 0,
+      successful: 0,
+      failed: 0,
+      skipped: 0
+    };
   }
 
   /**
@@ -210,11 +222,18 @@ class FontAwesomeMetadataFetcher {
               // Get detailed information for each icon
               const detailedIcon = await this.fetchIconDetails(icon.id);
               if (detailedIcon) {
-                this.allIcons.set(icon.id, this.processIconData(detailedIcon, term));
+                const processedIcon = this.processIconData(detailedIcon, term);
+                this.allIcons.set(icon.id, processedIcon);
+                
+                // Download SVG files for this icon
+                console.log(`📥 Downloading SVGs for ${icon.id}...`);
+                await this.downloadIconSVGs(processedIcon);
+                
                 totalFetched++;
                 
-                if (totalFetched % 100 === 0) {
+                if (totalFetched % 50 === 0) {
                   console.log(`📊 Processed ${totalFetched} unique icons...`);
+                  console.log(`📥 Download stats: ${this.downloadStats.successful}/${this.downloadStats.attempted} successful`);
                 }
               }
             }
@@ -232,6 +251,7 @@ class FontAwesomeMetadataFetcher {
     }
 
     console.log(`🎉 Total unique icons fetched: ${totalFetched}`);
+    console.log(`📥 Final download stats: ${this.downloadStats.successful}/${this.downloadStats.attempted} SVGs downloaded successfully`);
     return Array.from(this.allIcons.values());
   }
 
@@ -323,6 +343,184 @@ class FontAwesomeMetadataFetcher {
     });
 
     return paths;
+  }
+
+  /**
+   * Downloads SVG content from FontAwesome CDN
+   */
+  async downloadSVG(iconId, style) {
+    return new Promise((resolve, reject) => {
+      const styleMap = {
+        'classic-solid': 'solid',
+        'classic-regular': 'regular',
+        'classic-light': 'regular', // Light falls back to regular for free icons
+        'brands-normal': 'brands'
+      };
+
+      const cdnStyle = styleMap[style];
+      if (!cdnStyle) {
+        reject(new Error(`Unsupported style: ${style}`));
+        return;
+      }
+
+      const svgUrl = `${this.cdnUrl}@${this.version}/svgs/${cdnStyle}/${iconId}.svg`;
+      
+      const options = {
+        hostname: 'cdn.jsdelivr.net',
+        port: 443,
+        path: `/npm/@fortawesome/fontawesome-free@${this.version}/svgs/${cdnStyle}/${iconId}.svg`,
+        method: 'GET',
+        headers: {
+          'User-Agent': 'XogoAAC-IconMetadataFetcher/1.0'
+        },
+        timeout: 10000
+      };
+
+      const req = https.request(options, (res) => {
+        let data = '';
+
+        if (res.statusCode === 404) {
+          reject(new Error(`SVG not found: ${svgUrl}`));
+          return;
+        }
+
+        if (res.statusCode !== 200) {
+          reject(new Error(`HTTP ${res.statusCode}: ${svgUrl}`));
+          return;
+        }
+
+        res.on('data', (chunk) => {
+          data += chunk;
+        });
+
+        res.on('end', () => {
+          resolve(data);
+        });
+      });
+
+      req.on('error', (error) => {
+        reject(new Error(`Request failed for ${svgUrl}: ${error.message}`));
+      });
+
+      req.on('timeout', () => {
+        req.destroy();
+        reject(new Error(`Timeout downloading ${svgUrl}`));
+      });
+
+      req.end();
+    });
+  }
+
+  /**
+   * Saves SVG content to local file system
+   */
+  async saveSVG(iconId, style, svgContent) {
+    const styleMap = {
+      'classic-solid': 'solid',
+      'classic-regular': 'regular',
+      'classic-light': 'regular',
+      'brands-normal': 'brands'
+    };
+
+    const localStyle = styleMap[style];
+    if (!localStyle) return false;
+
+    const styleDir = path.join(SVGS_BASE_PATH, localStyle);
+    const svgPath = path.join(styleDir, `${iconId}.svg`);
+
+    // Ensure directory exists
+    if (!fs.existsSync(styleDir)) {
+      fs.mkdirSync(styleDir, { recursive: true });
+    }
+
+    try {
+      fs.writeFileSync(svgPath, svgContent, 'utf8');
+      return true;
+    } catch (error) {
+      console.warn(`Failed to save SVG ${svgPath}:`, error.message);
+      return false;
+    }
+  }
+
+  /**
+   * Downloads all SVG files for an icon across available styles
+   */
+  async downloadIconSVGs(icon) {
+    const downloadPromises = [];
+    let successCount = 0;
+
+    for (const style of icon.availableStyles) {
+      if (downloadPromises.length >= CONCURRENT_DOWNLOADS) {
+        // Wait for some downloads to complete before starting more
+        await Promise.allSettled(downloadPromises.splice(0, CONCURRENT_DOWNLOADS));
+      }
+
+      const promise = this.downloadAndSaveSVG(icon.id, style)
+        .then(success => {
+          if (success) successCount++;
+          return success;
+        })
+        .catch(error => {
+          console.warn(`Failed to download ${icon.id} (${style}):`, error.message);
+          return false;
+        });
+
+      downloadPromises.push(promise);
+    }
+
+    // Wait for remaining downloads
+    await Promise.allSettled(downloadPromises);
+    return successCount > 0;
+  }
+
+  /**
+   * Downloads and saves a single SVG file with retry logic
+   */
+  async downloadAndSaveSVG(iconId, style, retryCount = 0) {
+    try {
+      this.downloadStats.attempted++;
+      
+      const svgContent = await this.downloadSVG(iconId, style);
+      const saved = await this.saveSVG(iconId, style, svgContent);
+      
+      if (saved) {
+        this.downloadStats.successful++;
+        return true;
+      } else {
+        this.downloadStats.failed++;
+        return false;
+      }
+    } catch (error) {
+      // Retry logic for network failures
+      if (retryCount < MAX_RETRIES && this.isRetryableError(error)) {
+        console.warn(`⚠️ Retry ${retryCount + 1}/${MAX_RETRIES} for ${iconId} (${style}): ${error.message}`);
+        await this.delay(RETRY_DELAY * (retryCount + 1)); // Exponential backoff
+        return this.downloadAndSaveSVG(iconId, style, retryCount + 1);
+      }
+      
+      this.downloadStats.failed++;
+      
+      // Log error but don't throw to allow batch processing to continue
+      console.error(`❌ Failed to download ${iconId} (${style}) after ${retryCount + 1} attempts: ${error.message}`);
+      return false;
+    }
+  }
+
+  /**
+   * Determines if an error is worth retrying
+   */
+  isRetryableError(error) {
+    const retryablePatterns = [
+      'timeout',
+      'ECONNRESET',
+      'ENOTFOUND',
+      'ECONNREFUSED',
+      'socket hang up',
+      'HTTP 5'  // Server errors (500, 502, 503, etc.)
+    ];
+    
+    const errorMessage = error.message.toLowerCase();
+    return retryablePatterns.some(pattern => errorMessage.includes(pattern.toLowerCase()));
   }
 
   /**

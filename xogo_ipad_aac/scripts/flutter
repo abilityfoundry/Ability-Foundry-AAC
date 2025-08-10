@@ -1,0 +1,43 @@
+#!/bin/bash
+
+# Enhanced Flutter Wrapper with Automatic FontAwesome Icon Sync
+# This script wraps the Flutter CLI to automatically fetch icons before builds
+
+# Get the actual Flutter binary location
+FLUTTER_BIN=$(which flutter)
+if [ -z "$FLUTTER_BIN" ]; then
+    echo "❌ Error: Flutter not found in PATH"
+    exit 1
+fi
+
+# Get script directory
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+
+# Check if this is a build command
+SHOULD_SYNC_ICONS=false
+for arg in "$@"; do
+    case $arg in
+        "build")
+            SHOULD_SYNC_ICONS=true
+            break
+            ;;
+    esac
+done
+
+# Run icon sync if this is a build command
+if [ "$SHOULD_SYNC_ICONS" = true ]; then
+    echo "🎯 Flutter build detected - syncing FontAwesome icons"
+    
+    # Run the build hook
+    if [ -f "$SCRIPT_DIR/flutter_build_hook.sh" ]; then
+        bash "$SCRIPT_DIR/flutter_build_hook.sh"
+    else
+        echo "⚠️  Warning: Build hook not found"
+    fi
+    
+    echo ""
+fi
+
+# Execute the original Flutter command with all arguments
+exec "$FLUTTER_BIN" "$@"
