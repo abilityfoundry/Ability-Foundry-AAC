@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:dart_openai/dart_openai.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -9,10 +10,12 @@ Future<void> main() async {
   OpenAI.apiKey = Env.apiKey;
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize Firebase based on the platform. For example, for Android:
-  await Firebase.initializeApp(
-    options: FirebaseConfig.ios,
-  );
+  // Initialize Firebase based on the platform
+  if (Firebase.apps.isEmpty) {
+    await Firebase.initializeApp(
+      options: Platform.isIOS ? FirebaseConfig.ios : FirebaseConfig.android,
+    );
+  }
   runApp(const MyApp());
 }
 
