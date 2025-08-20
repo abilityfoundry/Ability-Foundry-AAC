@@ -30,10 +30,22 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'XOGO IPAD AAC',
       theme: ThemeData(
-        scaffoldBackgroundColor: const Color(0xFF221F41),
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        scaffoldBackgroundColor: Colors.grey[50],
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.deepPurple,
+          brightness: Brightness.light,
+        ),
         useMaterial3: true,
       ),
+      darkTheme: ThemeData(
+        scaffoldBackgroundColor: const Color(0xFF221F41),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.deepPurple,
+          brightness: Brightness.dark,
+        ),
+        useMaterial3: true,
+      ),
+      themeMode: ThemeMode.system, // Follows system dark mode setting
       home: const HomePage(),
     );
   }
