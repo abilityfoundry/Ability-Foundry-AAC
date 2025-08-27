@@ -22,20 +22,24 @@ class EditModeSheet extends StatefulWidget {
   /// Optional folder path to load additional icons from (for navigation buttons)
   final String? folderPath;
 
+  /// Callback to refresh the board when changes are saved
+  final VoidCallback? onSaved;
+
   const EditModeSheet({
-    Key? key,
+    super.key,
     required this.initialName,
     required this.initialIconPath,
     required this.obfPath,
     required this.buttonId,
     this.folderPath,
-  }) : super(key: key);
+    this.onSaved,
+  });
 
   @override
-  _EditModeSheetState createState() => _EditModeSheetState();
+  EditModeSheetState createState() => EditModeSheetState();
 }
 
-class _EditModeSheetState extends State<EditModeSheet> {
+class EditModeSheetState extends State<EditModeSheet> {
   late TextEditingController _nameController;
   late TextEditingController _searchController;
   late Set<String> _allIcons;
@@ -44,6 +48,8 @@ class _EditModeSheetState extends State<EditModeSheet> {
   bool _isSearching = false;
   String _searchQuery = '';
   bool _isSaving = false;
+  bool _saveSuccess = false;
+  String? _saveError;
 
   /// Which icon is currently previewed (either an absolute file path or an asset path).
   late String _selectedIconPath;
@@ -435,25 +441,43 @@ class _EditModeSheetState extends State<EditModeSheet> {
     final changedIcon = _selectedIconPath != widget.initialIconPath;
 
     debugPrint(
-        '✔️ Done pressed. changedName=$changedName, changedIcon=$changedIcon, chosenIcon="$_selectedIconPath"');
+        '💾 Save pressed. changedName=$changedName, changedIcon=$changedIcon, chosenIcon="$_selectedIconPath"');
 
     if (!changedName && !changedIcon) {
-      debugPrint('→ Nothing changed, closing sheet.');
-      Navigator.of(context).pop(false);
+      debugPrint('→ Nothing changed, showing success but staying in edit mode.');
+      setState(() {
+        _saveSuccess = true;
+        _saveError = null;
+      });
+      // Clear success state after 2 seconds
+      Future.delayed(const Duration(seconds: 2), () {
+        if (mounted) {
+          setState(() => _saveSuccess = false);
+        }
+      });
       return;
     }
 
     // If user tried to rename a built‐in board (assets/...), disallow rename
     if (changedName && widget.obfPath.startsWith('assets/')) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Cannot edit built‐in board. Please import first.'),
-        ),
-      );
+      setState(() {
+        _saveError = 'Cannot edit built‐in board. Please import first.';
+        _saveSuccess = false;
+      });
+      // Clear error state after 3 seconds
+      Future.delayed(const Duration(seconds: 3), () {
+        if (mounted) {
+          setState(() => _saveError = null);
+        }
+      });
       return;
     }
 
-    setState(() => _isSaving = true);
+    setState(() {
+      _isSaving = true;
+      _saveSuccess = false;
+      _saveError = null;
+    });
 
     try {
       // 1) Rename, if requested
@@ -478,19 +502,51 @@ class _EditModeSheetState extends State<EditModeSheet> {
         );
       }
 
-      debugPrint('🎉 _saveChanges succeeded. Popping true.');
-      if (mounted) Navigator.of(context).pop(true);
+      debugPrint('🎉 _saveChanges succeeded. Refreshing board but staying in edit mode.');
+      if (mounted) {
+        setState(() {
+          _saveSuccess = true;
+          _saveError = null;
+        });
+        // Clear success state after 2 seconds
+        Future.delayed(const Duration(seconds: 2), () {
+          if (mounted) {
+            setState(() => _saveSuccess = false);
+          }
+        });
+        
+        // Trigger board refresh without closing the sheet
+        widget.onSaved?.call();
+      }
     } catch (e) {
       debugPrint('❌ Error saving changes: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to save: $e')),
-        );
-        Navigator.of(context).pop(false);
+        setState(() {
+          _saveError = e.toString();
+          _saveSuccess = false;
+        });
+        // Clear error state after 3 seconds
+        Future.delayed(const Duration(seconds: 3), () {
+          if (mounted) {
+            setState(() => _saveError = null);
+          }
+        });
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
+  }
+
+  Future<void> _exitEditMode() async {
+    final newName = _nameController.text.trim();
+    final changedName = newName != widget.initialName;
+    final changedIcon = _selectedIconPath != widget.initialIconPath;
+
+    debugPrint('🚪 Exit edit mode pressed. changedName=$changedName, changedIcon=$changedIcon');
+    debugPrint('🗑️ Discarding any unsaved changes and exiting edit mode.');
+    
+    // Simply exit edit mode without saving any changes
+    if (mounted) Navigator.of(context).pop('exitEditMode');
   }
 
   @override
@@ -544,20 +600,58 @@ class _EditModeSheetState extends State<EditModeSheet> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  // "Done" now calls _saveChanges()
+                  // Save button with loading/success/error states
                   TextButton(
                     onPressed: _isSaving ? null : _saveChanges,
                     child: _isSaving
                         ? const SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
                           )
-                        : const Text(
-                            'Done',
-                            style: TextStyle(color: Colors.white),
-                          ),
+                        : _saveSuccess
+                            ? const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.check, color: Colors.green, size: 16),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'Saved',
+                                    style: TextStyle(color: Colors.green),
+                                  ),
+                                ],
+                              )
+                            : _saveError != null
+                                ? const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.error, color: Colors.red, size: 16),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Error',
+                                        style: TextStyle(color: Colors.red),
+                                      ),
+                                    ],
+                                  )
+                                : const Text(
+                                    'Save',
+                                    style: TextStyle(color: Colors.white),
+                                  ),
+                  ),
+                  const SizedBox(width: 8),
+                  // Exit edit mode button
+                  TextButton(
+                    onPressed: _isSaving ? null : _exitEditMode,
+                    style: TextButton.styleFrom(
+                      backgroundColor: Colors.orange.withOpacity(0.2),
+                    ),
+                    child: const Text(
+                      'Exit Edit Mode',
+                      style: TextStyle(color: Colors.orange),
+                    ),
                   ),
                 ],
               ),

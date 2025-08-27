@@ -17,6 +17,7 @@ class TopBar extends StatelessWidget {
   final bool isSpeaking;
   final VoidCallback? onOpenCustomKeyboard;
   final bool useSystemKeyboard;
+  final bool showMicrophone;
 
   final firestoreService = FirestoreService();
 
@@ -34,14 +35,32 @@ class TopBar extends StatelessWidget {
     required this.onHome,
     this.onOpenCustomKeyboard,
     this.useSystemKeyboard = false,
+    this.showMicrophone = true,
   }) : super(key: key);
 
-  Future<void> _sendTask() async {
-    if (controller.text.isEmpty) return;
-    if (FirebaseAuth.instance.currentUser == null) {
-      debugPrint('User not logged in, cannot add task.');
+  Future<void> _sendTask(BuildContext context) async {
+    if (controller.text.isEmpty) {
+      _showStatusDialog(
+        context,
+        'Cannot Send',
+        'Please type a message before sending',
+        Colors.orange,
+      );
       return;
     }
+    
+    // Check if user is logged in
+    if (FirebaseAuth.instance.currentUser == null) {
+      debugPrint('User not logged in, cannot add task.');
+      _showStatusDialog(
+        context,
+        'Failed to Send',
+        'Please login (go to the account button on the bottom left)',
+        Colors.red,
+      );
+      return;
+    }
+    
     try {
       await firestoreService.addTaskForClient(
         FirebaseAuth.instance.currentUser!.uid,
@@ -50,9 +69,60 @@ class TopBar extends StatelessWidget {
         '',
       );
       controller.clear();
+      _showStatusDialog(
+        context,
+        'Success',
+        'Message sent successfully',
+        Colors.green,
+      );
     } catch (e) {
       debugPrint('Error adding task: $e');
+      
+      // Check if error is related to subscription/caretaker
+      if (e.toString().contains('subscription') || 
+          e.toString().contains('caretaker') ||
+          e.toString().contains('not found')) {
+        _showStatusDialog(
+          context,
+          'Failed to Send',
+          'No subscribed caretaker account (ask caretaker to use Xogo mobile app to subscribe)',
+          Colors.orange,
+        );
+      } else {
+        _showStatusDialog(
+          context,
+          'Failed to Send',
+          'An error occurred while sending the message. Please try again.',
+          Colors.red,
+        );
+      }
     }
+  }
+  
+  void _showStatusDialog(BuildContext context, String title, String message, Color color) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1E1E1E),
+        title: Text(
+          title,
+          style: TextStyle(color: color, fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          message,
+          style: const TextStyle(color: Colors.white),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text(
+              'OK',
+              style: TextStyle(color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _rippleIcon({required IconData icon, required VoidCallback onTap}) {
@@ -159,10 +229,11 @@ class TopBar extends StatelessWidget {
             iconSize: iconSize,
           ),
 
-          // Voice input
-          VoiceInputButton(onTranscribed: (text) {
-            controller.text = text;
-          }),
+          // Voice input (conditionally shown)
+          if (showMicrophone)
+            VoiceInputButton(onTranscribed: (text) {
+              controller.text = text;
+            }),
 
           // Delete last char
           _rippleIcon(icon: Icons.backspace, onTap: onDeleteOneChar),
@@ -171,7 +242,7 @@ class TopBar extends StatelessWidget {
           _rippleIcon(icon: Icons.delete_sweep, onTap: onClearAll),
 
           // Send
-          _rippleIcon(icon: Icons.send, onTap: () async => await _sendTask()),
+          _rippleIcon(icon: Icons.send, onTap: () async => await _sendTask(context)),
         ],
       ),
     );

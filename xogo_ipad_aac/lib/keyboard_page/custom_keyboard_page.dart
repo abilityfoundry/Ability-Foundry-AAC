@@ -112,8 +112,8 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
       _useSystemKeyboard = true;
       _showKeyboard = false;
     });
-    // Update parent state to save preference
-    widget.onKeyboardToggle(true);
+    // DON'T update parent state - this is temporary switch only
+    // widget.onKeyboardToggle(true); // Commented out to avoid changing global settings
     FocusScope.of(context).requestFocus(widget.focusNode);
   }
 
@@ -140,19 +140,6 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
                 isSpeaking: widget.isSpeaking,
                 useSystemKeyboard: _useSystemKeyboard,
               ),
-            ),
-            // Back button row.
-            Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
-                  onPressed: () => Navigator.pop(context),
-                ),
-                const Text(
-                  "Custom Keyboard",
-                  style: TextStyle(color: Colors.white, fontSize: 20),
-                ),
-              ],
             ),
             // Suggestions Section is added here.
             SuggestionsSection(
@@ -297,7 +284,7 @@ class _CustomKeyboardPageState extends State<CustomKeyboardPage> {
                                         vertical: 20, horizontal: 16),
                                   ),
                                   onPressed: _switchToSystemKeyboard,
-                                  child: Text('Sys KB', style: _keyTextStyle),
+                                  child: Text('System Keyboard', style: _keyTextStyle),
                                 ),
                               ),
                             ),

@@ -685,7 +685,7 @@ class EditableOpenBoardAACViewerState
                   if (btnId == null) {
                     return Container(
                       margin: const EdgeInsets.all(2),
-                      color: Colors.grey.shade800,
+                      color: Colors.transparent,
                     );
                   }
 

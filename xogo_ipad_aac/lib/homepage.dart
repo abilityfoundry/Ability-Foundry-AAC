@@ -60,6 +60,10 @@ class _HomePageState extends State<HomePage> {
   bool _useSystemKeyboard = false;
   int _keyboardToggleCounter = 0;
 
+  // microphone preference
+  bool _showMicrophone = true;
+  int _microphoneToggleCounter = 0;
+
   // suggestions
   final defaultSuggestions = [
     "I'm hungry",
@@ -82,6 +86,7 @@ class _HomePageState extends State<HomePage> {
     _loadNavigation();
     _loadImportedBoards();
     _loadKeyboardPreference();
+    _loadMicrophonePreference();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       FocusScope.of(context).requestFocus(_focusNode);
     });
@@ -222,6 +227,20 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  /// Load microphone preference from storage
+  Future<void> _loadMicrophonePreference() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final showMicrophone = prefs.getBool('showMicrophone') ?? true;
+      setState(() {
+        _showMicrophone = showMicrophone;
+      });
+      debugPrint('🔄 Loaded microphone preference: $_showMicrophone');
+    } catch (e) {
+      debugPrint('❌ Error loading microphone preference: $e');
+    }
+  }
+
   /// Save keyboard preference to storage
   Future<void> _saveKeyboardPreference() async {
     try {
@@ -230,6 +249,17 @@ class _HomePageState extends State<HomePage> {
       debugPrint('💾 Saved keyboard preference: $_useSystemKeyboard');
     } catch (e) {
       debugPrint('❌ Error saving keyboard preference: $e');
+    }
+  }
+
+  /// Save microphone preference to storage
+  Future<void> _saveMicrophonePreference() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('showMicrophone', _showMicrophone);
+      debugPrint('💾 Saved microphone preference: $_showMicrophone');
+    } catch (e) {
+      debugPrint('❌ Error saving microphone preference: $e');
     }
   }
 
@@ -272,6 +302,18 @@ class _HomePageState extends State<HomePage> {
         }
       }
     });
+  }
+
+  /// Toggle microphone preference
+  void _toggleMicrophonePreference(bool showMicrophone) {
+    debugPrint('🎤 Toggling microphone visibility to: ${showMicrophone ? "visible" : "hidden"}');
+    
+    // Immediately update state and save preference
+    setState(() {
+      _showMicrophone = showMicrophone;
+      _microphoneToggleCounter++; // Force widget rebuild by changing key
+    });
+    _saveMicrophonePreference();
   }
 
   /// Delete an imported board
@@ -403,10 +445,29 @@ class _HomePageState extends State<HomePage> {
 
   void _deleteOneCharacter() {
     final text = _controller.text;
-    if (text.isNotEmpty) {
-      _controller.text = text.substring(0, text.length - 1);
-      _controller.selection =
-          TextSelection.collapsed(offset: _controller.text.length);
+    final selection = _controller.selection;
+    
+    if (text.isEmpty) return;
+    
+    // If there's a selection, delete the selected text
+    if (!selection.isCollapsed) {
+      final newText = text.replaceRange(selection.start, selection.end, '');
+      _controller.text = newText;
+      _controller.selection = TextSelection.collapsed(offset: selection.start);
+    }
+    // If no selection, delete one character before cursor (or at end if no cursor position)
+    else {
+      final cursorPos = selection.baseOffset;
+      if (cursorPos > 0) {
+        // Delete character before cursor
+        final newText = text.replaceRange(cursorPos - 1, cursorPos, '');
+        _controller.text = newText;
+        _controller.selection = TextSelection.collapsed(offset: cursorPos - 1);
+      } else {
+        // Cursor at beginning, delete last character
+        _controller.text = text.substring(0, text.length - 1);
+        _controller.selection = TextSelection.collapsed(offset: _controller.text.length);
+      }
     }
   }
 
@@ -514,12 +575,7 @@ class _HomePageState extends State<HomePage> {
         );
       } else {
         debugPrint('❌ Import failed or was cancelled');
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Import failed or timed out'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        // Don't show error message for user cancellation - silent fail
       }
     } catch (e) {
       debugPrint('💥 Import error: $e');
@@ -654,13 +710,21 @@ class _HomePageState extends State<HomePage> {
       backgroundColor: const Color(0xFF221F41),
       resizeToAvoidBottomInset: false,
       body: SafeArea(
-        child: Column(
+        child: GestureDetector(
+          onTap: () {
+            // Dismiss keyboard when tapping outside the text field
+            if (_useSystemKeyboard && _focusNode.hasFocus) {
+              _focusNode.unfocus();
+              FocusScope.of(context).unfocus();
+            }
+          },
+          child: Column(
           children: [
             // Top bar…
             Padding(
               padding: const EdgeInsets.all(8.0),
               child: TopBar(
-                key: ValueKey('top_bar_${_useSystemKeyboard}_$_keyboardToggleCounter'),
+                key: ValueKey('top_bar_${_useSystemKeyboard}_${_keyboardToggleCounter}_${_showMicrophone}_$_microphoneToggleCounter'),
                 controller: _controller,
                 focusNode: _focusNode,
                 onSpeak: _speakText,
@@ -672,6 +736,7 @@ class _HomePageState extends State<HomePage> {
                 isSpeaking: _isSpeaking,
                 onOpenCustomKeyboard: _openKeyboardPage,
                 useSystemKeyboard: _useSystemKeyboard,
+                showMicrophone: _showMicrophone,
               ),
             ),
             const SizedBox(height: 12),
@@ -702,13 +767,15 @@ class _HomePageState extends State<HomePage> {
                                 
                                 // Settings button
                                 SettingsButton(
-                                  key: ValueKey('settings_${_useSystemKeyboard}_$_keyboardToggleCounter'),
+                                  key: ValueKey('settings_${_useSystemKeyboard}_${_keyboardToggleCounter}_${_showMicrophone}_$_microphoneToggleCounter'),
                                   onImport: _importNewBoard,
                                   onToggleEditMode: _toggleEditMode,
                                   onTextColor: _chooseTextColor,
                                   onResetBuiltinBoard: _resetBuiltinBoard,
                                   useSystemKeyboard: _useSystemKeyboard,
                                   onKeyboardToggle: _toggleKeyboardPreference,
+                                  showMicrophone: _showMicrophone,
+                                  onMicrophoneToggle: _toggleMicrophonePreference,
                                 ),
                                 
                                 // Imported boards (dynamically generated)
@@ -819,8 +886,8 @@ class _HomePageState extends State<HomePage> {
                               isEditMode: _isEditMode,
                               onEditTap:
                                   (buttonId, btnLabel, iconAssetPath, currentBoardPath) async {
-                                // 1) Show the edit sheet, await its boolean result
-                                final changed = await showGeneralDialog<bool>(
+                                // 1) Show the edit sheet, await its result
+                                final result = await showGeneralDialog<dynamic>(
                                   context: context,
                                   barrierColor: Colors.black54,
                                   transitionDuration:
@@ -846,6 +913,11 @@ class _HomePageState extends State<HomePage> {
                                               initialIconPath: iconAssetPath,
                                               obfPath: currentBoardPath,
                                               buttonId: buttonId,
+                                              onSaved: () async {
+                                                // Refresh the board when changes are saved
+                                                await Future.delayed(const Duration(milliseconds: 100));
+                                                _boardViewerKey.currentState?.refreshCurrentBoard();
+                                              },
                                             ),
                                           ),
                                         ),
@@ -854,9 +926,12 @@ class _HomePageState extends State<HomePage> {
                                   },
                                 );
 
-                                // 2) If changes were made, refresh the current board without losing navigation
-                                if (changed == true) {
-                                  // Small delay to ensure file operations complete before refresh
+                                // 2) Handle the result
+                                if (result == 'exitEditMode') {
+                                  // Exit edit mode without saving changes
+                                  setState(() => _isEditMode = false);
+                                } else if (result == true) {
+                                  // Legacy fallback - refresh board if needed
                                   await Future.delayed(const Duration(milliseconds: 100));
                                   _boardViewerKey.currentState?.refreshCurrentBoard();
                                 }
@@ -909,7 +984,8 @@ class _HomePageState extends State<HomePage> {
             ),
           ]),
         ),
-      );
+      ),
+    );
   }
 
   /// Edit a navigation item (opens EditModeSheet for the nav button)
@@ -922,7 +998,7 @@ class _HomePageState extends State<HomePage> {
       debugPrint('📁 Main menu path: $mainMenuPath');
       
       // Show the edit sheet for the navigation button
-      final changed = await showGeneralDialog<bool>(
+      final result = await showGeneralDialog<dynamic>(
         context: context,
         barrierColor: Colors.black54,
         transitionDuration: const Duration(milliseconds: 200),
@@ -945,6 +1021,24 @@ class _HomePageState extends State<HomePage> {
                     obfPath: mainMenuPath,
                     buttonId: item.id,
                     folderPath: item.folderPath,
+                    onSaved: () async {
+                      // Refresh navigation when changes are saved
+                      await Future.delayed(const Duration(milliseconds: 100));
+                      await _loadNavigation();
+                      
+                      // Update selected nav item if it was the one being edited
+                      if (_selectedNavItem?.id == item.id) {
+                        final updatedItem = _builtInNavItems.firstWhere(
+                          (navItem) => navItem.id == item.id,
+                          orElse: () => item,
+                        );
+                        setState(() {
+                          _selectedNavItem = updatedItem;
+                          _selectedFolderPath = updatedItem.folderPath;
+                          _selectedBoardPath = updatedItem.boardPath;
+                        });
+                      }
+                    },
                   ),
                 ),
               ),
@@ -953,8 +1047,11 @@ class _HomePageState extends State<HomePage> {
         },
       );
 
-      // If changes were made, reload navigation to reflect changes
-      if (changed == true) {
+      // Handle the result
+      if (result == 'exitEditMode') {
+        // Exit edit mode without saving changes
+        setState(() => _isEditMode = false);
+      } else if (result == true) {
         debugPrint('🔄 Navigation item edited, reloading navigation...');
         // Small delay to ensure file operations complete before refresh
         await Future.delayed(const Duration(milliseconds: 100));
@@ -1005,7 +1102,7 @@ class _HomePageState extends State<HomePage> {
       const String initialIconPath = ''; // Will be loaded from the board file
       
       // Show the edit sheet for the imported board
-      final changed = await showGeneralDialog<bool>(
+      final result = await showGeneralDialog<dynamic>(
         context: context,
         barrierColor: Colors.black54,
         transitionDuration: const Duration(milliseconds: 200),
@@ -1027,6 +1124,11 @@ class _HomePageState extends State<HomePage> {
                     initialIconPath: initialIconPath,
                     obfPath: board.obfPath,
                     buttonId: buttonId,
+                    onSaved: () async {
+                      // Refresh imported boards when changes are saved
+                      await Future.delayed(const Duration(milliseconds: 100));
+                      await _loadImportedBoards();
+                    },
                   ),
                 ),
               ),
@@ -1035,8 +1137,11 @@ class _HomePageState extends State<HomePage> {
         },
       );
 
-      // If changes were made, reload imported boards to reflect changes
-      if (changed == true) {
+      // Handle the result
+      if (result == 'exitEditMode') {
+        // Exit edit mode without saving changes
+        setState(() => _isEditMode = false);
+      } else if (result == true) {
         debugPrint('🔄 Imported board edited, reloading imported boards...');
         // Small delay to ensure file operations complete before refresh
         await Future.delayed(const Duration(milliseconds: 100));

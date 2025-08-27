@@ -7,6 +7,8 @@ class SettingsButton extends StatefulWidget {
   final VoidCallback? onResetBuiltinBoard;
   final bool useSystemKeyboard;
   final ValueChanged<bool> onKeyboardToggle;
+  final bool showMicrophone;
+  final ValueChanged<bool> onMicrophoneToggle;
 
   const SettingsButton({
     super.key,
@@ -16,6 +18,8 @@ class SettingsButton extends StatefulWidget {
     this.onResetBuiltinBoard,
     required this.useSystemKeyboard,
     required this.onKeyboardToggle,
+    required this.showMicrophone,
+    required this.onMicrophoneToggle,
   });
 
   @override
@@ -24,12 +28,14 @@ class SettingsButton extends StatefulWidget {
 
 class _SettingsButtonState extends State<SettingsButton> {
   late bool _currentUseSystemKeyboard;
+  late bool _currentShowMicrophone;
   int _switchToggleCounter = 0;
 
   @override
   void initState() {
     super.initState();
     _currentUseSystemKeyboard = widget.useSystemKeyboard;
+    _currentShowMicrophone = widget.showMicrophone;
   }
 
   @override
@@ -39,6 +45,13 @@ class _SettingsButtonState extends State<SettingsButton> {
       // Immediately update state and force rebuild
       setState(() {
         _currentUseSystemKeyboard = widget.useSystemKeyboard;
+        _switchToggleCounter++; // Force Switch widget rebuild
+      });
+    }
+    if (oldWidget.showMicrophone != widget.showMicrophone) {
+      // Immediately update state and force rebuild
+      setState(() {
+        _currentShowMicrophone = widget.showMicrophone;
         _switchToggleCounter++; // Force Switch widget rebuild
       });
     }
@@ -100,49 +113,58 @@ class _SettingsButtonState extends State<SettingsButton> {
             Positioned(
               left: pos.dx + size.width,
               top: menuTop,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _menuButton(
-                    icon: Icons.file_upload,
-                    label: 'Import New Board',
-                    onTap: () {
-                      Navigator.of(ctx).pop();
-                      widget.onImport();
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  _menuButton(
-                    icon: Icons.edit,
-                    label: 'Edit Mode',
-                    onTap: () {
-                      Navigator.of(ctx).pop();
-                      widget.onToggleEditMode();
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  _menuButton(
-                    icon: Icons.color_lens,
-                    label: 'Text Color',
-                    onTap: () {
-                      Navigator.of(ctx).pop();
-                      widget.onTextColor();
-                    },
-                  ),
-                  if (widget.onResetBuiltinBoard != null) ...[
-                    const SizedBox(height: 8),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF141414),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     _menuButton(
-                      icon: Icons.refresh,
-                      label: 'Reset Built-in Board',
+                      icon: Icons.file_upload,
+                      label: 'Import New Board',
                       onTap: () {
                         Navigator.of(ctx).pop();
-                        widget.onResetBuiltinBoard!();
+                        widget.onImport();
                       },
                     ),
+                    const SizedBox(height: 8),
+                    _menuButton(
+                      icon: Icons.edit,
+                      label: 'Edit Mode',
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        widget.onToggleEditMode();
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    _menuButton(
+                      icon: Icons.color_lens,
+                      label: 'Text Color',
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        widget.onTextColor();
+                      },
+                    ),
+                    if (widget.onResetBuiltinBoard != null) ...[
+                      const SizedBox(height: 8),
+                      _menuButton(
+                        icon: Icons.refresh,
+                        label: 'Reset Built-in Board',
+                        onTap: () {
+                          Navigator.of(ctx).pop();
+                          widget.onResetBuiltinBoard!();
+                        },
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    _keyboardToggle(ctx),
+                    const SizedBox(height: 8),
+                    _microphoneToggle(ctx),
                   ],
-                  const SizedBox(height: 8),
-                  _keyboardToggle(ctx),
-                ],
+                ),
               ),
             ),
           ],
@@ -156,79 +178,155 @@ class _SettingsButtonState extends State<SettingsButton> {
     required String label,
     required VoidCallback onTap,
   }) {
-    return ElevatedButton.icon(
-      onPressed: onTap,
-      icon: Icon(icon, size: 20),
-      label: Text(label,
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-      style: ElevatedButton.styleFrom(
-        foregroundColor: Colors.white,
-        backgroundColor: const Color.fromARGB(160, 0, 0, 0),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 10),
+    return SizedBox(
+      width: 280,
+      child: ElevatedButton(
+        onPressed: onTap,
+        style: ElevatedButton.styleFrom(
+          foregroundColor: Colors.white,
+          backgroundColor: const Color(0x4D2F2F2F),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            Icon(icon, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _keyboardToggle(BuildContext context) {
-    return Material(
-      key: ValueKey('keyboard_toggle_${_currentUseSystemKeyboard}_$_switchToggleCounter'),
-      color: Colors.transparent,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-        decoration: BoxDecoration(
-          color: const Color.fromARGB(160, 0, 0, 0),
-          borderRadius: BorderRadius.circular(8),
+    return SizedBox(
+      width: 280,
+      child: Material(
+        key: ValueKey('keyboard_toggle_${_currentUseSystemKeyboard}_$_switchToggleCounter'),
+        color: Colors.transparent,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          decoration: BoxDecoration(
+            color: const Color(0x4D2F2F2F),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.keyboard, size: 20, color: Colors.white),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: Text(
+                  'Custom',
+                  key: ValueKey('custom_text_${_currentUseSystemKeyboard}_$_switchToggleCounter'),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: _currentUseSystemKeyboard ? Colors.white54 : Colors.white,
+                  ),
+                ),
+              ),
+              Switch(
+                value: _currentUseSystemKeyboard,
+                onChanged: (value) {
+                  // Check if widget is still mounted before calling setState
+                  if (!mounted) return;
+                  
+                  // Immediately update local state first
+                  setState(() {
+                    _currentUseSystemKeyboard = value;
+                  });
+                  
+                  // Then notify parent - this will trigger a rebuild
+                  widget.onKeyboardToggle(value);
+                  
+                  // Close the settings menu
+                  Navigator.of(context).pop();
+                },
+                activeColor: Colors.white,
+                activeTrackColor: Colors.green,
+                inactiveThumbColor: Colors.white,
+                inactiveTrackColor: Colors.grey,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              Expanded(
+                flex: 2,
+                child: Text(
+                  'Native',
+                  key: ValueKey('native_text_${_currentUseSystemKeyboard}_$_switchToggleCounter'),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: _currentUseSystemKeyboard ? Colors.white : Colors.white54,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.keyboard, size: 20, color: Colors.white),
-            const SizedBox(width: 10),
-            Text(
-              'Custom',
-              key: ValueKey('custom_text_${_currentUseSystemKeyboard}_$_switchToggleCounter'),
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: _currentUseSystemKeyboard ? Colors.white54 : Colors.white,
+      ),
+    );
+  }
+
+  Widget _microphoneToggle(BuildContext context) {
+    return SizedBox(
+      width: 280,
+      child: Material(
+        key: ValueKey('microphone_toggle_${_currentShowMicrophone}_$_switchToggleCounter'),
+        color: Colors.transparent,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          decoration: BoxDecoration(
+            color: const Color(0x4D2F2F2F),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.mic, size: 20, color: Colors.white),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Speech to text',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Switch(
-              value: _currentUseSystemKeyboard,
-              onChanged: (value) {
-                // Check if widget is still mounted before calling setState
-                if (!mounted) return;
-                
-                // Immediately update local state first
-                setState(() {
-                  _currentUseSystemKeyboard = value;
-                });
-                
-                // Then notify parent - this will trigger a rebuild
-                widget.onKeyboardToggle(value);
-                
-                // Close the settings menu
-                Navigator.of(context).pop();
-              },
-              activeColor: Colors.white,
-              activeTrackColor: Colors.green,
-              inactiveThumbColor: Colors.white,
-              inactiveTrackColor: Colors.grey,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            const SizedBox(width: 10),
-            Text(
-              'Native',
-              key: ValueKey('native_text_${_currentUseSystemKeyboard}_$_switchToggleCounter'),
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: _currentUseSystemKeyboard ? Colors.white : Colors.white54,
+              Switch(
+                value: _currentShowMicrophone,
+                onChanged: (value) {
+                  // Check if widget is still mounted before calling setState
+                  if (!mounted) return;
+                  
+                  // Immediately update local state first
+                  setState(() {
+                    _currentShowMicrophone = value;
+                  });
+                  
+                  // Then notify parent - this will trigger a rebuild
+                  widget.onMicrophoneToggle(value);
+                  
+                  // Close the settings menu
+                  Navigator.of(context).pop();
+                },
+                activeColor: Colors.white,
+                activeTrackColor: Colors.green,
+                inactiveThumbColor: Colors.white,
+                inactiveTrackColor: Colors.grey,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
