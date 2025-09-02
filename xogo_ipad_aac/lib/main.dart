@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:xogo_ipad_aac/env/env.dart';
 import 'firebase_config.dart';
 import 'package:xogo_ipad_aac/homepage.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 
 Future<void> main() async {
   OpenAI.apiKey = Env.apiKey;
@@ -16,7 +17,20 @@ Future<void> main() async {
       options: Platform.isIOS ? FirebaseConfig.ios : FirebaseConfig.android,
     );
   }
-  runApp(const MyApp());
+  await SentryFlutter.init(
+    (options) {
+      options.dsn = 'https://ed3f319849bd3be9deb10c62ea99fa24@o4509951190630400.ingest.us.sentry.io/4509951191810048';
+      // Set tracesSampleRate to 1.0 to capture 100% of transactions for tracing.
+      // We recommend adjusting this value in production.
+      options.tracesSampleRate = 1.0;
+      // The sampling rate for profiling is relative to tracesSampleRate
+      // Setting to 1.0 will profile 100% of sampled transactions:
+      options.profilesSampleRate = 1.0;
+    },
+    appRunner: () => runApp(SentryWidget(child: const MyApp())),
+  );
+  // TODO: Remove this line after sending the first sample event to sentry.
+  await Sentry.captureException(Exception('This is a sample exception.'));
 }
 
 

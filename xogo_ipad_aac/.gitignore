@@ -56,3 +56,5 @@ lib/env/*
 
 firebase.json
 lib/firebase_options.dart
+
+sentry.properties
