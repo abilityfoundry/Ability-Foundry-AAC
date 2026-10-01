@@ -1,4 +1,3 @@
-
 # Ability Foundry AAC
 
 Ability Foundry AAC is an iPad application built as an Augmentative and Alternative Communication (AAC) system. It is specifically designed to help children and people with disabilities communicate more effectively through customizable AAC boards. The app supports voice-to-text transcription via OpenAI Whisper, text-to-speech (TTS) capabilities, dynamic phrase suggestions, and both custom and system keyboard inputs.
@@ -15,6 +14,7 @@ Ability Foundry AAC is an iPad application built as an Augmentative and Alternat
 ## Installation
 
 1. **Clone the Repository**
+
    ```bash
    git clone https://github.com/abilityfoundry/Ability-Foundry-AAC.git
    cd Ability-Foundry-AAC/ability-foundry-aac
@@ -22,6 +22,7 @@ Ability Foundry AAC is an iPad application built as an Augmentative and Alternat
 
 2. **Install Flutter (via FVM)**  
    The project pins its Flutter version in `.fvmrc`. Install [FVM](https://fvm.app), then:
+
    ```bash
    fvm install
    fvm flutter pub get
@@ -29,6 +30,7 @@ Ability Foundry AAC is an iPad application built as an Augmentative and Alternat
 
 3. **Create `.env`**  
    `.env` and `lib/env/` are gitignored. Create `ability-foundry-aac/.env` with:
+
    ```
    OPENAI_API_KEY=...
    FIREBASE_API_KEY_ANDROID=...
@@ -40,10 +42,14 @@ Ability Foundry AAC is an iPad application built as an Augmentative and Alternat
    FIREBASE_STORAGE_BUCKET=...
    FIREBASE_IOS_BUNDLE_ID=...
    ```
+
    The Firebase values come from `ios/Runner/GoogleService-Info.plist` and `android/app/google-services.json`. `lib/env/env.dart` and `lib/env/firebase_env.dart` declare these fields with [envied](https://pub.dev/packages/envied); generate the code with:
+
    ```bash
    fvm dart run build_runner build --delete-conflicting-outputs
    ```
+
+   build_runner doesn't notice edits to `.env`. After changing it, run `fvm dart run build_runner clean` first, then the build command above.
 
 4. **Run the App**  
    Open `ios/AbilityFoundryAAC.xcworkspace` in Xcode, or from the terminal:
@@ -55,6 +61,7 @@ Ability Foundry AAC is an iPad application built as an Augmentative and Alternat
 ## File Structure and Main Functions
 
 ### `open_board_models.dart`
+
 This file defines the data models for AAC boards:
 
 - **OpenBoard**: Represents an entire AAC board including its unique ID, name, grid, buttons, and images.
@@ -63,6 +70,7 @@ This file defines the data models for AAC boards:
 - **OpenBoardImage**: Handles images associated with buttons by storing file paths or URLs.
 
 ### `open_board_aac_viewer.dart`
+
 This widget displays an AAC board based on an Open Board Format (OBF) file:
 
 - `_loadBoard(String path)`: Loads board JSON data from assets.
@@ -72,29 +80,34 @@ This widget displays an AAC board based on an Open Board Format (OBF) file:
 - `_buildImageWidget(OpenBoardImage? img)`: Renders images on board buttons, supporting both SVG and raster formats.
 
 ### `main.dart`
+
 The entry point of the application:
 
 - `main()`: Initializes Firebase, sets the OpenAI API key, and starts the app.
 - `MyApp`: A StatelessWidget that sets up the MaterialApp with a consistent theme and routes to the HomePage.
 
 ### `speaker_button.dart`
+
 A custom animated button widget for text-to-speech control:
 
 - Manages an AnimationController to animate a play/pause icon.
 - Disables user interaction while audio is playing.
 
 ### `voice_input_button.dart`
+
 A widget for voice input and transcription:
 
 - `_startRecording()`: Begins audio recording using the record package.
 - `_stopRecording()`: Stops recording, sends the audio file to OpenAI Whisper for transcription, and returns the recognized text.
 
 ### `suggestions_section.dart`
+
 This widget displays dynamic text suggestions based on the current input:
 
 - `_fetchSuggestions(String input)`: Uses OpenAI completions to generate suggestions if the input is not empty, or returns default suggestions.
 
 ### `top_bar.dart`
+
 A composite widget that forms the top navigation bar:
 
 - Contains buttons for home navigation, paste, delete one character, clear all, and send actions.
@@ -102,6 +115,7 @@ A composite widget that forms the top navigation bar:
 - `_sendTask()`: Saves the current text as a task in Firestore if the user is authenticated.
 
 ### `firestore_service.dart`
+
 Handles Firebase Firestore interactions:
 
 - `addTaskForClient(...)`: Adds a new task to Firestore.
@@ -109,6 +123,7 @@ Handles Firebase Firestore interactions:
 - `saveTokenToFirestore(String token)`: Saves device tokens for push notifications.
 
 ### `homepage.dart`
+
 The main user interface that integrates all functionalities:
 
 - `_initializeTts()`: Configures the FlutterTTS engine.
@@ -118,6 +133,7 @@ The main user interface that integrates all functionalities:
 - `_openKeyboardPage()`: Routes to the custom keyboard interface.
 
 ### `custom_keyboard_page.dart`
+
 Provides a custom keyboard interface with additional features:
 
 - `_onKeyTap(String keyValue)`: Inserts the tapped key into the text field.
