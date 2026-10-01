@@ -5,9 +5,11 @@
 *.swp
 .DS_Store
 .atom/
+.build/
 .buildlog/
 .history
 .svn/
+.swiftpm/
 migrate_working_dir/
 
 # IntelliJ related
@@ -42,8 +44,6 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-
-
 # Environment variables
 .env
 
@@ -51,10 +51,12 @@ app.*.map.json
 lib/env/env.g.dart
 env.dart
 
-
 lib/env/*
 
 firebase.json
 lib/firebase_options.dart
 
 sentry.properties
+
+# FVM Version Cache
+.fvm/

@@ -86,13 +86,14 @@ class _VoiceInputButtonState extends State<VoiceInputButton> {
         if (audioFile.existsSync()) {
           // Create transcription
           final transcription = await OpenAI.instance.audio.createTranscription(
-            file: audioFile,
+            file: await loadOpenAIFile(audioFile.path),
             model: "whisper-1",
             responseFormat: OpenAIAudioResponseFormat.json,
           );
 
           // This is the recognized text
-          final recognizedText = transcription.text;
+          final recognizedText =
+              (transcription as OpenAITranscriptionModel).text;
           print("Transcribed text: $recognizedText");
 
           // Pass it back to the parent

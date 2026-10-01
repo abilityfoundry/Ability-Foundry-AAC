@@ -400,19 +400,14 @@ class _HomePageState extends State<HomePage> {
     if (!await speechOutputDir.exists()) {
       await speechOutputDir.create(recursive: true);
     }
-    File speechFile = await OpenAI.instance.audio.createSpeech(
+    final speechBytes = await OpenAI.instance.audio.createSpeech(
       model: "tts-1",
       input: currentText,
-      voice: "nova",
+      voice: OpenAIAudioVoice.nova,
       responseFormat: OpenAIAudioSpeechResponseFormat.mp3,
-      outputDirectory: speechOutputDir,
-      outputFileName: "anas",
     );
-    // Rename .mpeg to .mp3 if necessary
-    if (speechFile.path.endsWith('.mpeg')) {
-      final newPath = speechFile.path.replaceAll('.mpeg', '.mp3');
-      speechFile = await speechFile.rename(newPath);
-    }
+    final speechFile = await File('${speechOutputDir.path}/anas.mp3')
+        .writeAsBytes(speechBytes, flush: true);
     final exists = await speechFile.exists();
     final size = exists ? await speechFile.length() : 0;
     debugPrint("File exists: $exists, size: $size bytes, path: ${speechFile.path}");
@@ -627,7 +622,7 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  IconData _getIconForNavigationItem(NavigationItem item) {
+  FaIconData _getIconForNavigationItem(NavigationItem item) {
     if (item.isBuiltIn) {
       // Use XogoAACBoardService to get appropriate icon
       return XogoAACBoardService.getIconForNavigationItem(item);
@@ -650,7 +645,7 @@ class _HomePageState extends State<HomePage> {
               width: 20,
               height: 20,
               colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-              placeholderBuilder: (_) => Icon(_getIconForNavigationItem(item), size: 20),
+              placeholderBuilder: (_) => FaIcon(_getIconForNavigationItem(item), size: 20),
             );
           } catch (e) {
             debugPrint('⚠️ Error loading SVG icon ${item.iconPath}: $e');
@@ -663,7 +658,7 @@ class _HomePageState extends State<HomePage> {
               height: 20,
               fit: BoxFit.contain,
               color: Colors.white,
-              errorBuilder: (_, __, ___) => Icon(_getIconForNavigationItem(item), size: 20),
+              errorBuilder: (_, __, ___) => FaIcon(_getIconForNavigationItem(item), size: 20),
             );
           } catch (e) {
             debugPrint('⚠️ Error loading image icon ${item.iconPath}: $e');
@@ -673,10 +668,10 @@ class _HomePageState extends State<HomePage> {
     }
 
     // Fallback to hardcoded icon
-    return Icon(_getIconForNavigationItem(item), size: 20);
+    return FaIcon(_getIconForNavigationItem(item), size: 20);
   }
 
-  IconData _getIconForImportedBoard(BoardImportResult board) {
+  FaIconData _getIconForImportedBoard(BoardImportResult board) {
     return FontAwesomeIcons.fileImport;
   }
 
@@ -1237,7 +1232,7 @@ class _HomePageState extends State<HomePage> {
         onPressed: () => _onImportedBoardTap(board),
         child: Row(
           children: [
-            Icon(_getIconForImportedBoard(board), size: 20),
+            FaIcon(_getIconForImportedBoard(board), size: 20),
             const SizedBox(width: 12),
             Expanded(
               child: FittedBox(

@@ -389,7 +389,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.xogoIpadAac.RunnerTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abilityfoundry.aac.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/xogo_ipad_aac.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/xogo_ipad_aac";
@@ -403,7 +403,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.xogoIpadAac.RunnerTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abilityfoundry.aac.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/xogo_ipad_aac.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/xogo_ipad_aac";
@@ -417,7 +417,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.xogoIpadAac.RunnerTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.abilityfoundry.aac.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/xogo_ipad_aac.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/xogo_ipad_aac";

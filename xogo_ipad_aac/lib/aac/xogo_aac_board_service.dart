@@ -124,7 +124,7 @@ class XogoAACBoardService {
   }
   
   /// Get an icon for a navigation item based on its label
-  static IconData getIconForNavigationItem(NavigationItem item) {
+  static FaIconData getIconForNavigationItem(NavigationItem item) {
     final label = item.label.toLowerCase();
     
     // Map common labels to appropriate icons

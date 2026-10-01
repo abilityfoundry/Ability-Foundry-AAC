@@ -44,15 +44,14 @@ class BoardImporter {
   /// determines the root .obf, and returns paths.
   static Future<BoardImportResult?> importBoard(BuildContext context) async {
     // 1. File picker: use ANY to include .obz on iOS
-    final result = await FilePicker.platform.pickFiles(
+    final picked = await FilePicker.pickFile(
       type: FileType.any,
-      allowMultiple: false,
     );
-    if (result == null) {
+    if (picked == null) {
       debugPrint('Import cancelled by user');
       return null;
     }
-    final pickedPath = result.files.single.path!;
+    final pickedPath = picked.path!;
     final ext = p.extension(pickedPath).toLowerCase();
     if (ext != '.zip' && ext != '.obz') {
       ScaffoldMessenger.of(context).showSnackBar(
