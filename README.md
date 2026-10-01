@@ -1,7 +1,7 @@
 
-# XOGO IPAD AAC
+# Ability Foundry AAC
 
-XOGO IPAD AAC is an iPad application built as an Augmentative and Alternative Communication (AAC) system. It is specifically designed to help children and people with disabilities communicate more effectively through customizable AAC boards. The app supports voice-to-text transcription via OpenAI Whisper, text-to-speech (TTS) capabilities, dynamic phrase suggestions, and both custom and system keyboard inputs.
+Ability Foundry AAC is an iPad application built as an Augmentative and Alternative Communication (AAC) system. It is specifically designed to help children and people with disabilities communicate more effectively through customizable AAC boards. The app supports voice-to-text transcription via OpenAI Whisper, text-to-speech (TTS) capabilities, dynamic phrase suggestions, and both custom and system keyboard inputs.
 
 ## Features
 
@@ -16,26 +16,41 @@ XOGO IPAD AAC is an iPad application built as an Augmentative and Alternative Co
 
 1. **Clone the Repository**
    ```bash
-   git clone https://github.com/abilityfoundry/xogo_ipad_aac.git
-   cd xogo-ipad-aac
+   git clone https://github.com/abilityfoundry/Ability-Foundry-AAC.git
+   cd Ability-Foundry-AAC/ability-foundry-aac
    ```
 
-2. **Install Dependencies**
+2. **Install Flutter (via FVM)**  
+   The project pins its Flutter version in `.fvmrc`. Install [FVM](https://fvm.app), then:
    ```bash
-   flutter pub get
+   fvm install
+   fvm flutter pub get
    ```
 
-3. **Setup Firebase**  
-   Follow the Firebase for Flutter guide to configure Firebase for your project. Update the Firebase configuration files as necessary.
-
-4. **Configure OpenAI API**  
-   Add your OpenAI API key to your environment settings (for example, in an env.dart file) to enable voice transcription and text-to-speech functionalities.
-
-5. **Run the App**  
-   Launch the app on your preferred iPad simulator or device:
+3. **Create `.env`**  
+   `.env` and `lib/env/` are gitignored. Create `ability-foundry-aac/.env` with:
+   ```
+   OPENAI_API_KEY=...
+   FIREBASE_API_KEY_ANDROID=...
+   FIREBASE_APP_ID_ANDROID=...
+   FIREBASE_API_KEY_IOS=...
+   FIREBASE_APP_ID_IOS=...
+   FIREBASE_MESSAGING_SENDER_ID=...
+   FIREBASE_PROJECT_ID=...
+   FIREBASE_STORAGE_BUCKET=...
+   FIREBASE_IOS_BUNDLE_ID=...
+   ```
+   The Firebase values come from `ios/Runner/GoogleService-Info.plist` and `android/app/google-services.json`. `lib/env/env.dart` and `lib/env/firebase_env.dart` declare these fields with [envied](https://pub.dev/packages/envied); generate the code with:
    ```bash
-   flutter run
+   fvm dart run build_runner build --delete-conflicting-outputs
    ```
+
+4. **Run the App**  
+   Open `ios/AbilityFoundryAAC.xcworkspace` in Xcode, or from the terminal:
+   ```bash
+   fvm flutter run
+   ```
+   The bundle ID / application ID is `com.abilityfoundry.aac` on iOS, macOS, and Android.
 
 ## File Structure and Main Functions
 
