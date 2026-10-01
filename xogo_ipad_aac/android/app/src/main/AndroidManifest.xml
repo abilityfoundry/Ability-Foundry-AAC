@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="xogo_ipad_aac"
+        android:label="Ability Foundry AAC"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon">
         <activity
